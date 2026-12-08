@@ -1,0 +1,85 @@
+-- Schema Plot, Etapa 10
+-- Rulează automat la prima pornire a containerului de MariaDB
+-- (montat în /docker-entrypoint-initdb.d prin docker-compose.yml).
+-- Datele de test (catalogul și My List) sunt în seed.sql, care rulează imediat după.
+
+-- Fără această linie, diacriticele se pot salva greșit
+SET NAMES utf8mb4;
+
+CREATE DATABASE IF NOT EXISTS plot
+  CHARACTER SET utf8mb4
+  COLLATE utf8mb4_unicode_ci;
+USE plot;
+
+DROP TABLE IF EXISTS lista;
+DROP TABLE IF EXISTS catalog;
+DROP TABLE IF EXISTS categorii;
+DROP TABLE IF EXISTS users;
+
+CREATE TABLE users (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  nume VARCHAR(100) NOT NULL,
+  email VARCHAR(255) NOT NULL UNIQUE,
+  parola_hash VARCHAR(255) NOT NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE categorii (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  nume VARCHAR(50) NOT NULL UNIQUE
+);
+
+-- Catalogul comun de titluri (resursa /filme)
+CREATE TABLE catalog (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  categorie_id INT UNSIGNED NULL,
+  titlu VARCHAR(100) NOT NULL,
+  format ENUM('movie', 'series', 'animation') NOT NULL DEFAULT 'movie',
+  an SMALLINT UNSIGNED NULL,
+  durata SMALLINT UNSIGNED NULL,
+  durataEp SMALLINT UNSIGNED NULL,
+  sezoane JSON NULL,
+  descriere VARCHAR(1000) NULL,
+  imdb VARCHAR(20) NULL,
+  poster VARCHAR(80) NULL,
+  CONSTRAINT fk_catalog_categorie
+    FOREIGN KEY (categorie_id) REFERENCES categorii (id) ON DELETE SET NULL,
+  INDEX idx_catalog_imdb (imdb),
+  INDEX idx_catalog_titlu (titlu)
+);
+
+-- My List: elementele utilizatorului (resursa /lista).
+-- Numele coloanelor sunt cele ale câmpurilor din API.
+CREATE TABLE lista (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  user_id INT UNSIGNED NOT NULL,
+  categorie_id INT UNSIGNED NULL,
+  catalogId INT UNSIGNED NULL,
+  titlu VARCHAR(100) NOT NULL,
+  vizionat BOOLEAN NOT NULL DEFAULT FALSE,
+  format ENUM('movie', 'series', 'animation') NOT NULL DEFAULT 'movie',
+  rating TINYINT UNSIGNED NOT NULL DEFAULT 0,
+  episoade INT UNSIGNED NULL,
+  manual BOOLEAN NOT NULL DEFAULT FALSE,
+  notita VARCHAR(500) NOT NULL DEFAULT '',
+  unde VARCHAR(100) NOT NULL DEFAULT '',
+  revizionari INT UNSIGNED NOT NULL DEFAULT 0,
+  adaugatLa DATETIME(3) NULL,
+  vizionatLa DATETIME(3) NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT fk_lista_user
+    FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE,
+  CONSTRAINT fk_lista_categorie
+    FOREIGN KEY (categorie_id) REFERENCES categorii (id) ON DELETE SET NULL,
+  CONSTRAINT fk_lista_catalog
+    FOREIGN KEY (catalogId) REFERENCES catalog (id) ON DELETE SET NULL,
+  INDEX idx_lista_user (user_id)
+);
+
+-- Categoriile: aceleași valori și aceeași ordine ca în validation.js și constants.js
+INSERT INTO categorii (id, nume) VALUES
+  (1, 'Action'), (2, 'Comedy'), (3, 'Drama'), (4, 'Romance'), (5, 'Thriller'), (6, 'SF');
+
+-- Etapa 10: utilizator demo; autentificarea vine în Etapa 11 (parola nu este folosită încă)
+INSERT INTO users (id, nume, email, parola_hash)
+VALUES (1, 'Demo User', 'demo@plot.local', 'not-set-until-s11');

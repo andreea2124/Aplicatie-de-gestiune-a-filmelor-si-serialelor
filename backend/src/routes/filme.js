@@ -1,26 +1,43 @@
 import { Router } from "express";
-import { readFileSync } from "node:fs";
+import { pool } from "../db.js";
 import { parseId, valideazaTitluCatalog } from "../validation.js";
 
 const router = Router();
 
-// Catalogul: pornește de la catalog.json și crește când se adaugă titluri scrise de mână.
-// Titlurile noi stau în memorie și se pierd la repornire, odată cu My List, deci nu rămân referințe
-// rupte (Etapa 10 le mută în MariaDB: POST /filme devine un INSERT).
-const catalog = JSON.parse(readFileSync(new URL("../data/catalog.json", import.meta.url), "utf8"));
-let nextId = Math.max(0, ...catalog.map((t) => t.id)) + 1;
-const norm = (text) => text.trim().toLowerCase();
+// Catalogul (tabela `catalog`), cu numele categoriei adus prin JOIN
+const SELECT_TITLU = `
+  SELECT t.id, t.titlu, t.format, t.categorie_id, c.nume AS categorie,
+         t.an, t.durata, t.durataEp, t.sezoane, t.descriere, t.imdb, t.poster
+  FROM catalog t
+  LEFT JOIN categorii c ON c.id = t.categorie_id
+`;
+
+// Câmpurile goale nu se trimit; `sezoane` (JSON) poate veni ca text
+function mapTitlu(rand) {
+  const titlu = {};
+  for (const [camp, v] of Object.entries(rand)) {
+    if (v !== null || camp === "categorie" || camp === "categorie_id") titlu[camp] = v;
+  }
+  if (typeof titlu.sezoane === "string") titlu.sezoane = JSON.parse(titlu.sezoane);
+  return titlu;
+}
+
+async function getTitlu(id) {
+  const [rows] = await pool.query(`${SELECT_TITLU} WHERE t.id = ?`, [id]);
+  return rows.length ? mapTitlu(rows[0]) : null;
+}
 
 // GET /filme
-router.get("/", (req, res) => {
-  res.json(catalog);
+router.get("/", async (req, res) => {
+  const [rows] = await pool.query(`${SELECT_TITLU} ORDER BY t.id`);
+  res.json(rows.map(mapTitlu));
 });
 
 // GET /filme/:id
-router.get("/:id", (req, res) => {
+router.get("/:id", async (req, res) => {
   const id = parseId(req.params.id);
   if (!id) return res.status(400).json({ error: "Invalid id" });
-  const titlu = catalog.find((t) => t.id === id);
+  const titlu = await getTitlu(id);
   if (!titlu) return res.status(404).json({ error: "Title not found" });
   res.json(titlu);
 });
@@ -28,18 +45,35 @@ router.get("/:id", (req, res) => {
 // POST /filme: adaugă un titlu în catalog. Un titlu scris de mână în formular intră aici, cu detaliile
 // de la TMDB dacă s-a ales unul dintre sugestii. Dacă există deja (același id IMDb, sau același titlu și
 // format), se întoarce cel existent, cu 200, ca să nu se dubleze.
-router.post("/", (req, res) => {
+router.post("/", async (req, res) => {
   const { erori, date } = valideazaTitluCatalog(req.body ?? {});
   if (erori.length > 0) {
     return res.status(400).json({ error: erori.join("; ") });
   }
-  const existent = catalog.find(
-    (t) => (date.imdb && t.imdb === date.imdb) || (norm(t.titlu) === norm(date.titlu) && t.format === date.format),
+  // fără id IMDb, `t.imdb = NULL` nu e niciodată adevărat, deci rămâne doar titlul + formatul
+  const [existente] = await pool.query(
+    `${SELECT_TITLU} WHERE t.imdb = ? OR (t.titlu = ? AND t.format = ?) LIMIT 1`,
+    [date.imdb ?? null, date.titlu, date.format],
   );
-  if (existent) return res.json(existent);
-  const titlu = { id: nextId++, ...date };
-  catalog.push(titlu);
-  res.status(201).json(titlu);
+  if (existente.length) return res.json(mapTitlu(existente[0]));
+
+  const [result] = await pool.query(
+    `INSERT INTO catalog (categorie_id, titlu, format, an, durata, durataEp, sezoane, descriere, imdb, poster)
+     VALUES ((SELECT id FROM categorii WHERE nume = ?), ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    [
+      date.categorie,
+      date.titlu,
+      date.format,
+      date.an ?? null,
+      date.durata ?? null,
+      date.durataEp ?? null,
+      date.sezoane ? JSON.stringify(date.sezoane) : null,
+      date.descriere ?? null,
+      date.imdb ?? null,
+      date.poster ?? null,
+    ],
+  );
+  res.status(201).json(await getTitlu(result.insertId));
 });
 
 export default router;

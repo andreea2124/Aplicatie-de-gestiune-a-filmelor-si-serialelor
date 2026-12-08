@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import FilmForm from "../components/FilmForm.jsx";
 import FilmList from "../components/FilmList.jsx";
-import { CATEGORII, FORMATE } from "../constants.js";
+import { FORMATE } from "../constants.js";
 import { filtreazaLista, numaraStatus, sorteaza } from "../logica.js";
 import { useLista } from "../useLista.js";
 import { useTitlu } from "../useTitlu.js";
@@ -24,6 +24,7 @@ export default function FilmePage() {
   const {
     filme,
     catalog,
+    categorii,
     listaCompleta,
     deVazut,
     loading,
@@ -80,7 +81,7 @@ export default function FilmePage() {
 
   return (
     <>
-      <FilmForm categorii={CATEGORII} formate={FORMATE} catalog={catalog} onAdd={handleAdd} />
+      <FilmForm categorii={categorii} formate={FORMATE} catalog={catalog} onSubmit={handleAdd} />
 
       <section className="panel" id="my-list" aria-labelledby="titlu-lista">
         <div className="panel-head">
@@ -93,7 +94,7 @@ export default function FilmePage() {
               <label className={styles.sortLabel}>
                 <span className="sr-only">Sort</span>
                 <select value={sortare} onChange={(e) => setSortare(e.target.value)}>
-                  <option value="adaugate">Order added</option>
+                  <option value="adaugate">Default order</option>
                   <option value="nevazute">Unwatched first</option>
                   <option value="vazute">Watched first</option>
                 </select>

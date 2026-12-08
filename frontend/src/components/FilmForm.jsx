@@ -8,18 +8,21 @@ import styles from "./FilmForm.module.css";
 const TITLU_MAX = 100;
 const POSTER = "https://image.tmdb.org/t/p";
 
-// Formular controlat pentru un titlu care nu e în catalog: state-ul React este
-// sursa de adevăr pentru câmpuri. Formularul doar validează, transmite datele prin
-// onAdd (care trimite cererea la server) și afișează eroarea, dacă apare.
+// Formular controlat, folosit și la adăugare (My List), și la editare (pagina de detaliu):
+// state-ul React este sursa de adevăr pentru câmpuri. Formularul doar validează, transmite
+// datele prin onSubmit (care trimite cererea la server) și afișează eroarea, dacă apare.
+// Cu initial (elementul editat) pornește cu valorile lui, arată bifa „Watched” și nu propune titluri.
 //
 // Pe măsură ce se scrie titlul, backend-ul (care vorbește cu TMDB) propune titluri. Dacă se alege unul,
 // formularul completează formatul și categoria, iar titlul se salvează cu detaliile lui (poster, durată
 // sau sezoane, descriere), ca să arate ca unul din catalog. Fără sugestie aleasă, merge ca înainte.
 // catalog = titlurile din catalog, ca să se vadă dacă titlul ales există deja acolo.
-export default function FilmForm({ categorii, formate, catalog = [], onAdd }) {
-  const [titlu, setTitlu] = useState("");
-  const [format, setFormat] = useState(formate[0].id);
-  const [categorie, setCategorie] = useState(categorii[0]);
+export default function FilmForm({ categorii, formate, catalog = [], initial, onSubmit, submitLabel = "+ Add" }) {
+  const editare = Boolean(initial);
+  const [titlu, setTitlu] = useState(initial?.titlu ?? "");
+  const [format, setFormat] = useState(initial?.format ?? formate[0].id);
+  const [categorieId, setCategorieId] = useState(initial?.categorie_id ?? null); // null = fără categorie
+  const [vizionat, setVizionat] = useState(Boolean(initial?.vizionat));
   const [eroare, setEroare] = useState("");
   const [trimite, setTrimite] = useState(false);
   // pe ecrane mici formularul stă pliat și se deschide la apăsare
@@ -39,7 +42,7 @@ export default function FilmForm({ categorii, formate, catalog = [], onAdd }) {
   // La fiecare schimbare a titlului, după o scurtă pauză, se cer sugestii (dacă nu s-a ales deja una).
   useEffect(() => {
     const q = titlu.trim();
-    if (indisponibil || selectie || q.length < 3) return;
+    if (editare || indisponibil || selectie || q.length < 3) return;
     let ignore = false;
     const timer = setTimeout(async () => {
       try {
@@ -58,10 +61,10 @@ export default function FilmForm({ categorii, formate, catalog = [], onAdd }) {
       ignore = true;
       clearTimeout(timer);
     };
-  }, [titlu, selectie, indisponibil]);
+  }, [titlu, selectie, indisponibil, editare]);
 
   const q = titlu.trim();
-  const vizibile = listaDeschisa && !selectie && !indisponibil && q.length >= 3 ? sugestii : [];
+  const vizibile = !editare && listaDeschisa && !selectie && !indisponibil && q.length >= 3 ? sugestii : [];
 
   function valideaza() {
     const t = titlu.trim();
@@ -86,7 +89,7 @@ export default function FilmForm({ categorii, formate, catalog = [], onAdd }) {
       setSelectie(detalii);
       setTitlu(t.slice(0, TITLU_MAX));
       setFormat(f);
-      setCategorie(c);
+      setCategorieId(categorii.find((x) => x.nume === c)?.id ?? null);
     } catch (err) {
       setEroare(err.message);
     } finally {
@@ -120,14 +123,17 @@ export default function FilmForm({ categorii, formate, catalog = [], onAdd }) {
     setEroare("");
     setTrimite(true);
     try {
-      await onAdd({ titlu: titlu.trim(), format, categorie, detalii: selectie ?? undefined });
-      // golirea se face doar dacă salvarea a reușit
-      setTitlu("");
-      setFormat(formate[0].id);
-      setCategorie(categorii[0]);
-      setSelectie(null);
-      setDinCatalog(null);
-      setSugestii([]);
+      const valori = { titlu: titlu.trim(), format, categorie_id: categorieId };
+      await onSubmit(editare ? { ...valori, vizionat } : { ...valori, detalii: selectie ?? undefined });
+      // golirea se face doar la adăugare și doar dacă salvarea a reușit
+      if (!editare) {
+        setTitlu("");
+        setFormat(formate[0].id);
+        setCategorieId(null);
+        setSelectie(null);
+        setDinCatalog(null);
+        setSugestii([]);
+      }
     } catch (err) {
       setEroare(err.message);
     } finally {
@@ -150,13 +156,19 @@ export default function FilmForm({ categorii, formate, catalog = [], onAdd }) {
 
   return (
     <form
-      className={deschis ? `${styles.addForm} ${styles.open}` : styles.addForm}
+      className={editare ? styles.editForm : deschis ? `${styles.addForm} ${styles.open}` : styles.addForm}
       onSubmit={handleSubmit}
       noValidate
       data-testid="form"
       aria-labelledby="titlu-formular"
     >
+      {editare && (
+        <h2 id="titlu-formular" className={styles.editTitle}>
+          Edit title
+        </h2>
+      )}
       {/* talonul biletului; pe ecrane mici e antetul care deschide formularul */}
+      {!editare && (
       <div className={styles.stub}>
         <span className={styles.admit}>Admit one</span>
         <h3 id="titlu-formular" className={styles.addFormTitle}>
@@ -172,9 +184,10 @@ export default function FilmForm({ categorii, formate, catalog = [], onAdd }) {
           ▼
         </button>
       </div>
+      )}
       <div className={styles.fields}>
         <label className={styles.titleField}>
-          <span className="sr-only">Title</span>
+          <span className={editare ? styles.labelText : "sr-only"}>Title</span>
           <input
             type="text"
             value={titlu}
@@ -191,18 +204,20 @@ export default function FilmForm({ categorii, formate, catalog = [], onAdd }) {
             onFocus={() => setListaDeschisa(true)}
             onBlur={() => setListaDeschisa(false)}
             onKeyDown={laTasta}
-            role="combobox"
-            aria-expanded={vizibile.length > 0}
-            aria-controls="sugestii-titlu"
-            aria-autocomplete="list"
+            role={editare ? undefined : "combobox"}
+            aria-expanded={editare ? undefined : vizibile.length > 0}
+            aria-controls={editare ? undefined : "sugestii-titlu"}
+            aria-autocomplete={editare ? undefined : "list"}
             aria-activedescendant={activ >= 0 && vizibile.length > 0 ? `sugestie-${activ}` : undefined}
             aria-invalid={Boolean(eroare)}
             aria-describedby={eroare ? "eroare-formular" : undefined}
             data-testid="form-title"
           />
-          <span className={styles.counter} aria-hidden="true">
-            {seIncarca ? "..." : `${titlu.length}/${TITLU_MAX}`}
-          </span>
+          {!editare && (
+            <span className={styles.counter} aria-hidden="true">
+              {seIncarca ? "..." : `${titlu.length}/${TITLU_MAX}`}
+            </span>
+          )}
           {vizibile.length > 0 && (
             <ul id="sugestii-titlu" role="listbox" aria-label="Title suggestions" className={styles.suggest}>
               {vizibile.map((s, i) => (
@@ -239,7 +254,7 @@ export default function FilmForm({ categorii, formate, catalog = [], onAdd }) {
           )}
         </label>
         <label>
-          <span className="sr-only">Format</span>
+          <span className={editare ? styles.labelText : "sr-only"}>Format</span>
           <select value={format} onChange={(e) => setFormat(e.target.value)} data-testid="form-format">
             {formate.map((f) => (
               <option key={f.id} value={f.id}>
@@ -249,17 +264,34 @@ export default function FilmForm({ categorii, formate, catalog = [], onAdd }) {
           </select>
         </label>
         <label>
-          <span className="sr-only">Category</span>
-          <select value={categorie} onChange={(e) => setCategorie(e.target.value)} data-testid="form-categorie">
+          <span className={editare ? styles.labelText : "sr-only"}>Category</span>
+          {/* valorile din select sunt text; se convertesc înapoi în număr sau null */}
+          <select
+            value={categorieId ?? ""}
+            onChange={(e) => setCategorieId(e.target.value === "" ? null : Number(e.target.value))}
+            data-testid="form-categorie_id"
+          >
+            <option value="">No category</option>
             {categorii.map((c) => (
-              <option key={c} value={c}>
-                {c}
+              <option key={c.id} value={c.id}>
+                {c.nume}
               </option>
             ))}
           </select>
         </label>
+        {editare && (
+          <label className={styles.checkbox}>
+            <input
+              type="checkbox"
+              checked={vizionat}
+              onChange={(e) => setVizionat(e.target.checked)}
+              data-testid="form-vizionat"
+            />
+            Watched
+          </label>
+        )}
         <button type="submit" className="btn btn-primary" disabled={trimite || seIncarca} data-testid="form-submit">
-          {trimite ? "Saving..." : "+ Add"}
+          {trimite ? "Saving..." : submitLabel}
         </button>
 
         {selectie && (

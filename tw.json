@@ -2,5 +2,6 @@
   "resource": "lista",
   "title": "titlu",
   "done": "vizionat",
-  "sample": { "format": "series", "categorie": "Drama" }
+  "sample": { "format": "series", "categorie_id": 3 },
+  "categories": "categorii"
 }

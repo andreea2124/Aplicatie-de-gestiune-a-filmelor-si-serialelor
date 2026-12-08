@@ -1,7 +1,17 @@
-import "./env.js"; // întâi: încarcă .env, înainte ca app.js să citească CORS_ORIGIN
+import "dotenv/config"; // încarcă .env în process.env; trebuie să fie primul import
 import app from "./app.js";
+import { pool } from "./db.js";
 
 const PORT = Number(process.env.PORT) || 3001;
+
+// Verifică legătura cu baza de date înainte de a primi cereri
+try {
+  await pool.query("SELECT 1");
+  console.log("Connected to MariaDB");
+} catch (err) {
+  console.error("Cannot connect to the database:", err.message || err.code);
+  process.exit(1);
+}
 
 app.listen(PORT, () => {
   console.log(`API running on http://localhost:${PORT}`);

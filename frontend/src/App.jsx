@@ -16,8 +16,8 @@ export default function App() {
     <ListaProvider>
       <Routes>
         <Route element={<Layout />}>
-          <Route path="/" element={<Navigate to="/catalog" replace />} />
-          <Route path="/lista" element={<FilmePage />} />
+          <Route path="/" element={<FilmePage />} />
+          <Route path="/lista" element={<Navigate to="/" replace />} />
           <Route path="/lista/:id" element={<FilmDetaliuPage />} />
           <Route path="/catalog" element={<CatalogPage />} />
           <Route path="/catalog/:id" element={<CatalogDetaliuPage />} />

@@ -216,3 +216,27 @@
     .hero { grid-template-columns: 1fr; gap: 20px; }
     .poster { position: static; width: min(200px, 60%); }
 }
+
+/* editare și butoanele din subsol */
+.edit { max-width: 460px; }
+
+.footer-actions {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+}
+
+.cancel {
+    width: 100%;
+    margin-top: 10px;
+    padding: 9px 14px;
+    border: 1px solid var(--border);
+    border-radius: var(--r-sm);
+    background: transparent;
+    color: var(--text);
+    font: inherit;
+    cursor: pointer;
+}
+
+.cancel:hover { background: var(--accent-soft); }

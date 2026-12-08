@@ -62,7 +62,7 @@ export default function Layout() {
 
   function arataLista(status) {
     setStatusLista(status);
-    if (pathname !== "/lista") navigate("/lista");
+    if (pathname !== "/") navigate("/");
     // după ce pagina e desenată, se derulează la My List
     setTimeout(() => document.getElementById("my-list")?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
   }
@@ -80,7 +80,7 @@ export default function Layout() {
           <NavLink to="/catalog" className={navClass}>
             Catalog
           </NavLink>
-          <NavLink to="/lista" className={navClass}>
+          <NavLink to="/" end className={navClass}>
             My List
             {gata && (
               // aici „aterizează” biletul care zboară la adăugarea din catalog

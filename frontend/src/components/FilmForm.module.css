@@ -275,3 +275,49 @@
 }
 
 .remove-details:hover { color: #b3402f; border-color: #b3402f; }
+
+/* ---------- editare, pe pagina de detaliu: câmpurile pe coloană, cu etichete ---------- */
+
+.edit-form button:disabled { opacity: 0.6; cursor: not-allowed; }
+
+.edit-title {
+    margin: 6px 0 14px;
+    font-family: var(--serif);
+    color: var(--accent-dark);
+}
+
+.edit-form .fields {
+    flex-direction: column;
+    align-items: stretch;
+    padding: 0;
+}
+
+.edit-form .fields label,
+.edit-form .fields .title-field { flex: none; }
+
+.edit-form .fields select { width: 100%; }
+
+.label-text {
+    display: block;
+    margin-bottom: 4px;
+    font-size: 0.68rem;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--muted);
+}
+
+/* rândul cu bifa „Watched”, pe o singură linie */
+.edit-form .fields .checkbox {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 600;
+}
+
+.edit-form .fields .checkbox input {
+    width: 18px;
+    height: 18px;
+    padding: 0;
+    accent-color: var(--accent);
+}

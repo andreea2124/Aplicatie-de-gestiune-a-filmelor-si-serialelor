@@ -9,7 +9,7 @@ export function dinCatalog(titlu, acum = new Date()) {
     catalogId: titlu.id,
     titlu: titlu.titlu,
     format: titlu.format,
-    categorie: titlu.categorie,
+    categorie_id: titlu.categorie_id ?? null,
     vizionat: false,
     rating: 0,
     ...campuriNoi(acum),
@@ -64,8 +64,8 @@ export function normalizeaza(text) {
     .trim();
 }
 
-// mod: "adaugate" (ordinea inițială), "nevazute" sau "vazute" (primele sus).
-// sort() e stabil, deci în fiecare grup rămâne ordinea în care au fost adăugate.
+// mod: "adaugate" (ordinea primită de la server), "nevazute" sau "vazute" (primele sus).
+// sort() e stabil, deci în fiecare grup rămâne ordinea de la server.
 export function sorteaza(lista, mod) {
   if (mod === "nevazute") return [...lista].sort((a, b) => Number(a.vizionat) - Number(b.vizionat));
   if (mod === "vazute") return [...lista].sort((a, b) => Number(b.vizionat) - Number(a.vizionat));
@@ -133,10 +133,17 @@ export function alegeRandom(candidati, exclus, rng = Math.random) {
 
 // Completează elementele din listă cu datele din catalog (durată, sezoane, descriere);
 // pe server se salvează doar catalogId, nu și detaliile. Id-ul rămâne cel din listă.
+// Un element editat ca film nu mai arată sezoanele titlului din catalog.
 export function completeazaDinCatalog(lista, catalog) {
   return lista.map((f) => {
     const t = f.catalogId != null && catalog.find((c) => c.id === f.catalogId);
-    return t ? { ...t, ...f } : f;
+    if (!t) return f;
+    const complet = { ...t, ...f };
+    if (complet.format === "movie") {
+      delete complet.sezoane;
+      delete complet.durataEp;
+    }
+    return complet;
   });
 }
 

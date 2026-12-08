@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ListaContext } from "./ListaContext.js";
-import { createFilm, createTitluCatalog, deleteFilm, fetchFilme, fetchLista, updateFilm } from "./api.js";
+import { createFilm, createTitluCatalog, deleteFilm, fetchCategorii, fetchFilme, fetchLista, updateFilm } from "./api.js";
 import {
   completeazaDinCatalog,
   dinCatalog,
@@ -20,6 +20,7 @@ import {
 export default function ListaProvider({ children }) {
   const [filme, setFilme] = useState([]);
   const [catalog, setCatalog] = useState([]);
+  const [categorii, setCategorii] = useState([]); // { id, nume }, din tabela categorii
   const [loading, setLoading] = useState(true);
   // eroarea de la încărcare (nu e ce arăta) și eroarea unei acțiuni (lista rămâne pe ecran)
   const [error, setError] = useState(null);
@@ -33,16 +34,21 @@ export default function ListaProvider({ children }) {
   // filtrul de status din My List; stă aici ca să-l poată schimba și cifrele din antet (Layout)
   const [statusLista, setStatusLista] = useState("toate");
 
-  // Rulează o singură dată: catalogul și lista, în paralel
+  // Rulează o singură dată: catalogul, lista și categoriile, în paralel
   useEffect(() => {
     let ignore = false; // nu se setează state dacă aplicația s-a închis între timp
 
     async function load() {
       try {
-        const [dateCatalog, dateLista] = await Promise.all([fetchFilme(), fetchLista()]);
+        const [dateCatalog, dateLista, dateCategorii] = await Promise.all([
+          fetchFilme(),
+          fetchLista(),
+          fetchCategorii(),
+        ]);
         if (!ignore) {
           setCatalog(dateCatalog);
           setFilme(dateLista);
+          setCategorii(dateCategorii);
         }
       } catch (err) {
         if (!ignore) setError(err.message);
@@ -75,7 +81,7 @@ export default function ListaProvider({ children }) {
   const listaCompleta = completeazaDinCatalog(filme, catalog);
   const idsInLista = [...idsDinCatalog(filme), ...seAdauga];
 
-  // Serverul ține datele în memorie: după o repornire, ce arată pagina nu mai există acolo.
+  // Un element poate dispărea de pe server (șters din alt tab, baza de date resetată).
   // Atunci se aduc din nou lista și catalogul, ca pagina să arate ce are serverul.
   async function sincronizeazaCuServerul() {
     try {
@@ -95,9 +101,9 @@ export default function ListaProvider({ children }) {
       setEroareActiune(null);
     } catch (err) {
       if (err.status === 404) {
-        // elementul nu mai există pe server (de exemplu a fost repornit): lista se reîncarcă
+        // elementul nu mai există pe server: lista se reîncarcă
         await sincronizeazaCuServerul();
-        setEroareActiune("the item no longer exists on the server (it may have been restarted), so the list was refreshed.");
+        setEroareActiune("the item no longer exists on the server, so the list was refreshed.");
       } else {
         setEroareActiune(err.message);
       }
@@ -116,13 +122,14 @@ export default function ListaProvider({ children }) {
     }
     // Titlul intră întâi în catalog (cu detaliile găsite la TMDB, dacă s-a ales o sugestie), apoi în
     // My List, ca orice titlu din catalog; elementul din listă primește doar catalogId + câmpurile de bază.
-    const intrare = await createTitluCatalog(titluDinFormular(date));
+    const categorie = categorii.find((c) => c.id === date.categorie_id)?.nume ?? null;
+    const intrare = await createTitluCatalog(titluDinFormular({ ...date, categorie }));
     setCatalog((prev) => (prev.some((t) => t.id === intrare.id) ? prev : [...prev, intrare]));
     if (idsInLista.includes(intrare.id)) {
       throw new Error("This title is already in your list.");
     }
     const creat = await createFilm({ ...dinCatalog(intrare), manual: true }); // serverul întoarce elementul cu id
-    setFilme((prev) => [...prev, creat]);
+    setFilme((prev) => [creat, ...prev]); // cele mai noi primele, ca la server
     arataToast({ prefix: "✓", titlu: creat.titlu, text: "added to My List" });
   }
 
@@ -131,7 +138,7 @@ export default function ListaProvider({ children }) {
     if (idsInLista.includes(titlu.id)) return;
     cuCerere(setSeAdauga, titlu.id, async () => {
       const creat = await createFilm(dinCatalog(titlu));
-      setFilme((prev) => [...prev, creat]);
+      setFilme((prev) => [creat, ...prev]);
       arataToast({ prefix: "✓", titlu: creat.titlu, text: "added to My List" });
     });
   }
@@ -164,12 +171,12 @@ export default function ListaProvider({ children }) {
     });
   }
 
-  // Readuce în listă un titlu șters (primește alt id de la server, deci ajunge la sfârșit).
+  // Readuce în listă un titlu șters (primește alt id de la server și apare primul).
   async function anuleazaStergerea(film) {
     const faraId = Object.fromEntries(Object.entries(film).filter(([camp]) => camp !== "id"));
     try {
       const creat = await createFilm(faraId);
-      setFilme((prev) => [...prev, creat]);
+      setFilme((prev) => [creat, ...prev]);
       arataToast({ prefix: "✓", titlu: creat.titlu, text: "is back in My List" });
     } catch (err) {
       setEroareActiune(err.message);
@@ -203,6 +210,7 @@ export default function ListaProvider({ children }) {
   const value = {
     filme,
     catalog,
+    categorii,
     listaCompleta,
     idsInLista,
     deVazut,

@@ -40,7 +40,7 @@ export default function FilmCard({ film, ocupat = false, onComuta, onSterge, onR
       <div className={styles.ticketMain}>
         <span className="ticket-no">
           No. {String(film.id).padStart(3, "0")}
-          {film.categorie && ` · ${film.categorie}`}
+          {film.categorie_nume && ` · ${film.categorie_nume}`}
         </span>
         <h3>
           <Link to={`/lista/${film.id}`} data-testid="item-link">

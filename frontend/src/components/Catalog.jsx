@@ -123,7 +123,7 @@ export default function Catalog({ catalog, categorii, formate, idsInLista, onAda
         {dinFormat.length === 0 && (
           <div className="empty empty-small">
             <p className={styles.emptyText}>
-              No titles match your search. Not in the catalog? <Link to="/lista">Add it as your own title</Link>.
+              No titles match your search. Not in the catalog? <Link to="/">Add it as your own title</Link>.
             </p>
             <button
               type="button"
@@ -137,13 +137,14 @@ export default function Catalog({ catalog, categorii, formate, idsInLista, onAda
             </button>
           </div>
         )}
-        {categorii.map((cat) => {
-          const titluri = dinFormat.filter((t) => t.categorie === cat);
+        {/* null = titlurile fără categorie (scrise de mână), la sfârșit */}
+        {[...categorii, null].map((cat) => {
+          const titluri = dinFormat.filter((t) => (t.categorie ?? null) === cat);
           if (titluri.length === 0) return null;
           return (
-            <section key={cat} className={styles.catalogGroup}>
+            <section key={cat ?? "none"} className={styles.catalogGroup}>
               <h3>
-                {cat} <small>{titluri.length}</small>
+                {cat ?? "No category"} <small>{titluri.length}</small>
               </h3>
               {vizualizare === "afise" ? (
                 <ul className={styles.posters}>

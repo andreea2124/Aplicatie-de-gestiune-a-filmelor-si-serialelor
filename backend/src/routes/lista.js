@@ -1,68 +1,118 @@
 import { Router } from "express";
-import { readFileSync } from "node:fs";
+import { pool } from "../db.js";
 import { parseId, valideazaFilm } from "../validation.js";
 
 const router = Router();
 
-// Datele stau în memorie și se pierd la repornire (Etapa 10 le mută în MariaDB).
-// Pornim de la elementele din lista-initiala.json (copiate din fostul db.json).
-let lista = JSON.parse(readFileSync(new URL("../data/lista-initiala.json", import.meta.url), "utf8"));
-let nextId = Math.max(0, ...lista.map((f) => f.id)) + 1;
+// Etapa 10: utilizator demo fix. În Etapa 11 este înlocuit cu id-ul din token.
+const DEMO_USER_ID = 1;
 
-// Validează :id și găsește elementul, sau răspunde cu 400 / 404
-function gasesteIndex(req, res) {
+// JOIN cu categorii, ca răspunsul să conțină și numele categoriei
+const SELECT_ELEMENT = `
+  SELECT l.id, l.titlu, l.vizionat, l.format, l.categorie_id, c.nume AS categorie_nume,
+         l.catalogId, l.rating, l.episoade, l.manual, l.notita, l.unde, l.revizionari,
+         l.adaugatLa, l.vizionatLa, l.created_at
+  FROM lista l
+  LEFT JOIN categorii c ON c.id = l.categorie_id
+`;
+
+// Rândul din baza de date -> obiectul trimis la frontend.
+// MariaDB întoarce BOOLEAN ca 0 sau 1; câmpurile opționale goale nu se trimit.
+// `categorie` repetă numele categoriei, sub numele folosit și de titlurile din catalog.
+function mapElement({ catalogId, episoade, adaugatLa, ...rand }) {
+  const element = {
+    ...rand,
+    vizionat: Boolean(rand.vizionat),
+    manual: Boolean(rand.manual),
+    categorie: rand.categorie_nume,
+  };
+  if (catalogId !== null) element.catalogId = catalogId;
+  if (episoade !== null) element.episoade = episoade;
+  if (adaugatLa !== null) element.adaugatLa = adaugatLa;
+  return element;
+}
+
+// Datele vin ca text ISO; coloanele DATETIME primesc un obiect Date
+const valoareSql = (coloana, v) =>
+  (coloana === "adaugatLa" || coloana === "vizionatLa") && v ? new Date(v) : v;
+
+async function getElement(id, userId) {
+  const [rows] = await pool.query(`${SELECT_ELEMENT} WHERE l.id = ? AND l.user_id = ?`, [id, userId]);
+  return rows.length ? mapElement(rows[0]) : null;
+}
+
+// Validează :id și încarcă elementul, sau răspunde cu 400 / 404
+async function loadElement(req, res) {
   const id = parseId(req.params.id);
   if (!id) {
     res.status(400).json({ error: "Invalid id" });
-    return -1;
+    return null;
   }
-  const index = lista.findIndex((f) => f.id === id);
-  if (index === -1) {
+  const element = await getElement(id, DEMO_USER_ID);
+  if (!element) {
     res.status(404).json({ error: "Title not found" });
+    return null;
   }
-  return index;
+  return element;
 }
 
-// GET /lista
-router.get("/", (req, res) => {
-  res.json(lista);
+// GET /lista: nevăzutele întâi, apoi cele mai noi
+router.get("/", async (req, res) => {
+  const [rows] = await pool.query(
+    `${SELECT_ELEMENT} WHERE l.user_id = ? ORDER BY l.vizionat ASC, l.created_at DESC, l.id DESC`,
+    [DEMO_USER_ID],
+  );
+  res.json(rows.map(mapElement));
 });
 
 // GET /lista/:id
-router.get("/:id", (req, res) => {
-  const index = gasesteIndex(req, res);
-  if (index === -1) return;
-  res.json(lista[index]);
+router.get("/:id", async (req, res) => {
+  const element = await loadElement(req, res);
+  if (element) res.json(element);
 });
 
 // POST /lista
-router.post("/", (req, res) => {
+router.post("/", async (req, res) => {
   const { erori, date } = valideazaFilm(req.body ?? {});
   if (erori.length > 0) {
     return res.status(400).json({ error: erori.join("; ") });
   }
-  const film = { id: nextId++, ...date };
-  lista.push(film);
-  res.status(201).json(film);
+  // Numele coloanelor vin din cheile validate; valorile călătoresc separat, prin semnele de întrebare
+  const coloane = ["user_id", ...Object.keys(date)];
+  const valori = [DEMO_USER_ID, ...Object.entries(date).map(([col, v]) => valoareSql(col, v))];
+  const [result] = await pool.query(
+    `INSERT INTO lista (${coloane.join(", ")}) VALUES (${coloane.map(() => "?").join(", ")})`,
+    valori,
+  );
+  res.status(201).json(await getElement(result.insertId, DEMO_USER_ID));
 });
 
 // PATCH /lista/:id (modificare parțială)
-router.patch("/:id", (req, res) => {
-  const index = gasesteIndex(req, res);
-  if (index === -1) return;
+router.patch("/:id", async (req, res) => {
+  const element = await loadElement(req, res);
+  if (!element) return;
   const { erori, date } = valideazaFilm(req.body ?? {}, { partial: true });
   if (erori.length > 0) {
     return res.status(400).json({ error: erori.join("; ") });
   }
-  lista[index] = { ...lista[index], ...date };
-  res.json(lista[index]);
+  const coloane = Object.keys(date); // doar câmpurile acceptate de valideazaFilm
+  if (coloane.length === 0) {
+    return res.status(400).json({ error: "Nothing to update" });
+  }
+  const set = coloane.map((col) => `${col} = ?`).join(", ");
+  await pool.query(`UPDATE lista SET ${set} WHERE id = ? AND user_id = ?`, [
+    ...coloane.map((col) => valoareSql(col, date[col])),
+    element.id,
+    DEMO_USER_ID,
+  ]);
+  res.json(await getElement(element.id, DEMO_USER_ID));
 });
 
 // DELETE /lista/:id
-router.delete("/:id", (req, res) => {
-  const index = gasesteIndex(req, res);
-  if (index === -1) return;
-  lista.splice(index, 1);
+router.delete("/:id", async (req, res) => {
+  const element = await loadElement(req, res);
+  if (!element) return;
+  await pool.query("DELETE FROM lista WHERE id = ? AND user_id = ?", [element.id, DEMO_USER_ID]);
   res.status(204).end();
 });
 

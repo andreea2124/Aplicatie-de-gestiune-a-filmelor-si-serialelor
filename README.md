@@ -19,10 +19,13 @@ Sample data used across all stages:
 3. Spirited Away, unwatched, animation
 
 ## How to run
-cd backend && npm install && npm run dev     # terminal 1, API on http://localhost:3001
-cd frontend && npm install && npm run dev    # terminal 2, http://localhost:5173
+cp .env.example .env                          # database passwords for Docker
+cp backend/.env.example backend/.env          # the same values, read by the server
+docker compose up -d                          # MariaDB (Docker Desktop must be running)
+cd backend && npm install && npm run dev      # terminal 1, API on http://localhost:3001
+cd frontend && npm install && npm run dev     # terminal 2, http://localhost:5173
 
-Then open the address printed in the terminal (http://localhost:5173). Requires Node `^20.19` or `>=22.12` (Vite 8). The API address is read from `VITE_API_URL` (default `http://localhost:3001`); `frontend/.env.example` documents it. The backend reads `PORT`, `CORS_ORIGIN` and, optionally, `TMDB_API_KEY` from `backend/.env` (see `backend/.env.example`). With a free TMDB key, the "Custom title" form suggests titles while you type and, for the one you pick, adds it to the catalog with its poster, runtime or seasons and description; without the key the form works as before, only without suggestions. Its data is kept in memory and resets on every restart.
+Then open the address printed in the terminal (http://localhost:5173). Requires Docker Desktop and Node `^20.19` or `>=22.12` (Vite 8). The API address is read from `VITE_API_URL` (default `http://localhost:3001`); `frontend/.env.example` documents it. The backend reads `PORT`, `CORS_ORIGIN`, the database settings (`DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME`) and, optionally, `TMDB_API_KEY` from `backend/.env` (see `backend/.env.example`). With a free TMDB key, the "Custom title" form suggests titles while you type and, for the one you pick, adds it to the catalog with its poster, runtime or seasons and description; without the key the form works as before, only without suggestions. The data is stored in MariaDB (see stage 10) and survives restarts.
 
 The static mockup from stages 1 and 2 can still be opened directly: `mockup/index.html` in a browser, no build step, no server.
 
@@ -70,22 +73,22 @@ The title on a ticket in My List is now a `Link` to its detail page (`data-testi
 Styles moved next to their components with CSS Modules: every component and page has its own `.module.css` (`Layout`, `FilmCard`, `FilmList`, `FilmForm`, `Catalog`, `CatalogItem`, `Stars`, `Progres`, `Detalii`, `DetaliiCorp`, `RandomPick`, `Ruleta`, `Statistici`, `FilmePage`, `FilmDetaliuPage`). `src/index.css` (the old `App.css`) keeps only the colour variables for both themes, `body`, and the shared classes (`.panel`, `.btn`, `.badge`, `.empty`, `.error`, `.info`, `.ticket-no`, `.dialog-close`, `.sr-only`). `vite.config.js` turns on `localsConvention: 'camelCase'`, so `.add-btn` is used as `styles.addBtn`. The fixed values (`CATEGORII`, `FORMATE`, `ETICHETE_TIP`) are in `src/constants.js`. The `data-testid` attributes from stage 7 are unchanged; stage 8 adds `nav`, `item-link`, `detail`, `detail-title` (and `loading`, `error` on the detail page) and `not-found`.
 
 ## Extra: polish after stage 8
-Changes made after stage 8, on top of the guide:
+Changes made after stage 8, on top of the guide (described as they are now):
 - **Shared state.** `ListaProvider` (`src/ListaProvider.jsx`, read with `useLista()`) holds My List and the catalog and every action on them, so the data is loaded once, the list is not reloaded when the page changes, and the header buttons work on every page. Every change still goes to the server first.
-- **Top bar and header.** A sticky bar with the logo, the `NavLink`s and the theme button; Random pick and Your stats sit under the title on every page; a "Skip to content" link, `aria-label` on the nav, the page title in the browser tab and scroll to top on every page change.
-- **My List.** Count and sort on one line, a search box (title or note), status filters (All / Unwatched / Watched), the date a title was added or watched, rewatch count, note and where to watch on each ticket, an empty-state ticket, skeleton tickets while loading, and a message at the bottom ("added to My List", "Removed ... Undo"). The list scrolls inside its panel, like the catalog.
+- **Top bar and header.** A sticky bar with the logo, the `NavLink`s and the theme button; Random pick and Your stats open from this bar on every page; a "Skip to content" link, `aria-label` on the nav, the page title in the browser tab and scroll to top on every page change.
+- **My List.** Count and sort on one line, a search box (title or note), status filters (All / To watch / Watched), the date a title was added or watched, rewatch count, note and where to watch on each ticket, an empty-state ticket, skeleton tickets while loading, and a message at the bottom ("added to My List", "Removed ... Undo"). The list scrolls inside its panel, like the catalog.
 - **Detail page.** Besides the facts from the catalog it shows the dates, and lets you edit the note and the place, count rewatches and remove the title.
 - **Random pick** first asks where to pick from: the catalog or My List (unwatched titles only); a pick from My List opens its detail page.
 - **Plot Wrapped** has two more tiles (titles finished this month, day streak) and a chart of titles finished per month. The dates are recorded from the moment a title is marked as watched, so the old titles do not count.
 - **About** has three small cards, the 404 page is a "sold out" ticket, and on small screens the custom-title form is folded until it is opened.
 
 ## Extra: catalog and My List
-Beyond the guide, the interface has two panels:
-- **Catalog** (`Catalog`, `CatalogItem`): about 1200 titles (new releases up to 2026 and long-time favourites), each with a poster. A search box and category chips (Action, Comedy, Drama, Romance, Thriller, SF) filter the list, there is one tab per format (Movies, Series, Animation), and the titles in a tab are grouped by category. Each title has a "Show details" panel (`Detalii`, built on `DetaliiCorp`) with the year, category, runtime or seasons and episodes, a short description and a link to IMDb. The first three titles are the sample data above; the catalog is served from `frontend/db.json` (see stage 6), while the categories and formats are constants in `frontend/src/constants.js`.
-- **My List**: the titles added from the catalog or typed in with the "Add a custom title" form (`FilmForm`, see stage 7). The status can be toggled between Unwatched and Watched; once a title is watched it can be rated with 1-5 stars (`Stars`). The list can be sorted by Order added, Unwatched first or Watched first, and a title can be removed. The list is saved on the server (see stage 7), so it survives a page reload.
-- **Random pick** (`RandomPick`, `Ruleta`): a dialog that asks for a format, then a category (or "Surprise me"). A slot-machine reel with marquee bulbs spins through the matching titles and stops on a random one that has not been watched yet; it can be added to My List, or the reel can be spun again.
-- **Episode tracking** (`Progres`): every series in My List shows its progress ("Next: S2 · E5", episodes watched, a bar with one segment per season) with buttons for one episode back, +1 episode and finish the season. The progress is saved on the server (`episoade`, by PATCH); the last episode marks the series as watched. A binge calculator shows, for a chosen number of episodes per day, the finishing date and the time left.
-- **Plot Wrapped** (`Statistici`, the "Your stats" button under the title): the list in numbers, with animated counters: time spent watching (movie runtimes plus watched episodes), titles and episodes watched, average rating, favourite category, a bar chart per category, the split by format and highlights (top rated, biggest binge, longest watch).
+Beyond the guide, the app has two main pages: My List (`/`) and the Catalog (`/catalog`).
+- **Catalog** (`Catalog`, `AfisCatalog`, `CatalogItem`): about 1200 titles (new releases up to 2026 and long-time favourites), each with a poster, shown as a poster grid or as a list. A search box (the `/` key jumps to it) and category chips (Action, Comedy, Drama, Romance, Thriller, SF) filter the titles, there is one tab per format (Movies, Series, Animation), and the titles in a tab are grouped by category. Each title has its own page (`/catalog/:id`) with the year, runtime or seasons and episodes, a short description, a link to IMDb and similar titles. The first three titles are the sample data above. The catalog is stored in MariaDB (table `catalog`, see stage 10); the categories and formats used by the filters are constants in `frontend/src/constants.js`.
+- **My List**: the titles added from the catalog or typed in with the "Custom title" form (`FilmForm`, see stage 7), which suggests titles from TMDB when the server has a key (see stage 9). The status can be toggled between Unwatched and Watched; once a title is watched it can be rated with 1-5 stars (`Stars`). The list can be sorted (Default order, Unwatched first, Watched first), and a title can be edited (see stage 10) or removed.
+- **Random pick** (`RandomPick`, `Ruleta`): a dialog that asks where to pick from (the catalog or My List), then a format, then a category (or "Surprise me"). A slot-machine reel with marquee bulbs spins through the matching titles and stops on a random one that has not been watched yet; a catalog pick can be added to My List, or the reel can be spun again.
+- **Episode tracking** (`Progres`): every series in My List shows its progress (a bar and "+1 episode" on the ticket; "More" opens the next episode, the seasons, one episode back and finish the season). The progress is saved on the server (`episoade`, by PATCH); the last episode marks the series as watched. A binge calculator shows, for a chosen number of episodes per day, the finishing date and the time left.
+- **Plot Wrapped** (`Statistici`, the "Your stats" button in the top bar): the list in numbers, with animated counters: time spent watching (movie runtimes plus watched episodes), titles and episodes watched, average rating, favourite category, a bar chart per category, the split by format and highlights (top rated, biggest binge, longest watch).
 
 The data logic (`stergeFilm`, `inlocuieste`, `dinCatalog`, `dinFormular`, `ratingNou`, `sorteaza`, `filtreazaCatalog`, `alegeRandom`, plus `schimbareEpisoade`, `dataTerminare`, `statistici`, `bandaRuleta` for the extras) is in `frontend/src/logica.js`, built on the functions from stage 2; since stage 7 the changes are made on the server first, and these functions only prepare the data and update the state.
 
@@ -93,7 +96,7 @@ The data logic (`stergeFilm`, `inlocuieste`, `dinCatalog`, `dinFormular`, `ratin
 | Tool | Used for |
 | ---- | -------- |
 | ChatGPT / Gemini | Structuring the README file and adapting the data model for movies and series. |
-| Claude Code | Reviewing the project against each stage guide, fixing the React app to match the mockup, and building the catalog, My List, title details, the mock API (stage 6) and the form with server saving (stage 7). |
+| Claude Code | Reviewing the project against each stage guide, fixing the React app to match the mockup, and building the catalog, My List, title details, the mock API (stage 6), the form with server saving (stage 7), routing (stage 8), the Express backend (stage 9) and the MariaDB database with editing (stage 10). |
 
 Details per stage: see the `ai-log/` folder.
 
@@ -106,6 +109,9 @@ Details per stage: see the `ai-log/` folder.
 - [x] Stage 6: data from a mock API
 - [x] Stage 7: form and validation
 - [x] Stage 8: routing and detail page
+- [x] Stage 9: own backend with Express
+- [x] Stage 10: MariaDB and full CRUD
+- [ ] Stage 11: authentication with JWT
 
 ## Stage 1: checklist
 - [x] **S1-R1** The theme is approved, and the README has the description, the fields, the sample data and how to run.
@@ -212,3 +218,17 @@ Testing with curl (Git Bash):
 - [x] **S9-R5** No CORS errors in the browser console (`src/app.js`, `cors`).
 - [x] **S9-R6** The README has the stage section, and `ai-log/etapa-09.md` is filled in.
 - [x] **S9-R7** The commit `Stage 9: ...` is published on GitHub.
+
+## Stage 10: MariaDB and full CRUD
+MariaDB runs in Docker and the data survives server and container restarts. Editing is done on the detail page, so the CRUD is complete.
+
+    cp .env.example .env
+    cp backend/.env.example backend/.env
+    docker compose up -d      # start the database
+    docker compose down       # stop it, keep the data
+    docker compose down -v    # delete the data; the next "up -d" runs the SQL scripts again
+
+- **Tables** (`database/schema.sql`): `users` (a demo user until stage 11), `categorii`, `lista` (My List, with foreign keys to the user, the category and the catalog, `ENUM` for the format and `BOOLEAN` for watched) and, beyond the guide, `catalog`, so that the 1200 titles and the ones added by hand are stored too. The test data is in `database/seed.sql`, generated with `node scripts/build-seed.mjs`.
+- **Backend:** a connection pool (`src/db.js`) with the passwords in `.env`, a connection check at startup, parameterized queries only, a `LEFT JOIN` that brings the category name with every item, the new route `GET /categorii`, and a foreign key error answered with 400.
+- **Frontend:** the same form (`FilmForm`) adds and edits; the detail page has Edit and Remove (with a confirmation). Editing changes only the My List item, not the catalog title.
+- **Changes in behaviour:** the format defaults to `movie` and the category is optional ("No category"); the server orders My List with the unwatched titles first, then the newest; My List is the start page again (`/`), the catalog stays on `/catalog`.

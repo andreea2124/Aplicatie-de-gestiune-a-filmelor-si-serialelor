@@ -5,30 +5,42 @@ export const FORMATE = ["movie", "series", "animation"];
 const TITLU_MAX = 100;
 const NOTITA_MAX = 500;
 const UNDE_MAX = 100;
+const ID_MAX = 4294967295; // INT UNSIGNED
+const NUMAR_MAX = 100000;
 
 const esteIntreg = (v, min, max = Infinity) => Number.isInteger(v) && v >= min && v <= max;
 const esteData = (v) => typeof v === "string" && !Number.isNaN(Date.parse(v));
 
 // Regulile pe câmp. valid = verifică valoarea; mesaj = ce se spune dacă nu trece;
-// obligatoriu = trebuie trimis la POST; implicit = valoarea la POST când lipsește.
-const format = { valid: (v) => FORMATE.includes(v), mesaj: `format must be one of: ${FORMATE.join(", ")}`, obligatoriu: true };
-const categorie = { valid: (v) => CATEGORII.includes(v), mesaj: `categorie must be one of: ${CATEGORII.join(", ")}`, obligatoriu: true };
+// implicit = valoarea la POST când câmpul lipsește.
+const format = { valid: (v) => FORMATE.includes(v), mesaj: `format must be one of: ${FORMATE.join(", ")}`, implicit: "movie" };
+// în catalog categoria vine ca nume; null sau lipsă înseamnă fără categorie
+const categorie = {
+  valid: (v) => v === null || CATEGORII.includes(v),
+  mesaj: `categorie must be one of: ${CATEGORII.join(", ")}`,
+  implicit: null,
+};
 
 // Lista albă a unui element din My List (resursa /lista): doar aceste câmpuri ajung în date,
 // orice altceva (de exemplu id) e ignorat. Titlul (obligatoriu) se verifică separat.
 const CAMPURI_LISTA = {
-  catalogId: { valid: (v) => esteIntreg(v, 1), mesaj: "catalogId must be a positive integer" },
+  catalogId: { valid: (v) => esteIntreg(v, 1, ID_MAX), mesaj: "catalogId must be a positive integer" },
   format,
-  categorie,
+  // null sau lipsă înseamnă fără categorie
+  categorie_id: {
+    valid: (v) => v === null || esteIntreg(v, 1, ID_MAX),
+    mesaj: "categorie_id must be a valid id or null",
+    implicit: null,
+  },
   vizionat: { valid: (v) => typeof v === "boolean", mesaj: "vizionat must be true or false", implicit: false },
   rating: { valid: (v) => esteIntreg(v, 0, 5), mesaj: "rating must be an integer from 0 to 5", implicit: 0 },
-  episoade: { valid: (v) => esteIntreg(v, 0), mesaj: "episoade must be a whole number, 0 or more" },
+  episoade: { valid: (v) => esteIntreg(v, 0, NUMAR_MAX), mesaj: "episoade must be a whole number, 0 or more" },
   manual: { valid: (v) => typeof v === "boolean", mesaj: "manual must be true or false" },
   adaugatLa: { valid: esteData, mesaj: "adaugatLa must be an ISO date" },
   vizionatLa: { valid: (v) => v === null || esteData(v), mesaj: "vizionatLa must be an ISO date or null" },
   notita: { valid: (v) => typeof v === "string" && v.length <= NOTITA_MAX, mesaj: `notita must be text of at most ${NOTITA_MAX} characters` },
   unde: { valid: (v) => typeof v === "string" && v.length <= UNDE_MAX, mesaj: `unde must be text of at most ${UNDE_MAX} characters` },
-  revizionari: { valid: (v) => esteIntreg(v, 0), mesaj: "revizionari must be a whole number, 0 or more" },
+  revizionari: { valid: (v) => esteIntreg(v, 0, NUMAR_MAX), mesaj: "revizionari must be a whole number, 0 or more" },
 };
 
 // Lista albă a unui titlu din catalog (resursa /filme): titlul, formatul, categoria și detaliile
@@ -74,9 +86,8 @@ function valideaza(body, campuri, partial) {
     if (valoare !== undefined) {
       if (regula.valid(valoare)) date[camp] = valoare;
       else erori.push(regula.mesaj);
-    } else if (!partial) {
-      if (regula.obligatoriu) erori.push(`${camp} is required`);
-      else if ("implicit" in regula) date[camp] = regula.implicit;
+    } else if (!partial && "implicit" in regula) {
+      date[camp] = regula.implicit;
     }
   }
 

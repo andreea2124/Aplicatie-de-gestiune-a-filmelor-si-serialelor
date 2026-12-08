@@ -1,5 +1,5 @@
 // Toate cererile HTTP stau aici; componentele nu apelează fetch direct.
-// Backend propriu (Express, folderul backend/). Resurse: /filme = catalogul (doar citire), /lista = My List (citire, adăugare, modificare, ștergere).
+// Backend propriu (Express, folderul backend/). Resurse: /filme = catalogul, /categorii, /lista = My List (citire, adăugare, modificare, ștergere).
 export const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:3001";
 
 // Funcție comună: trimite JSON și aruncă eroare dacă răspunsul nu este 2xx
@@ -27,6 +27,10 @@ async function request(path, options = {}) {
 
 export function fetchFilme() {
   return request("/filme");
+}
+
+export function fetchCategorii() {
+  return request("/categorii");
 }
 
 export function fetchLista() {

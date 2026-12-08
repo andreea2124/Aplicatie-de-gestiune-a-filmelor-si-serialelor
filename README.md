@@ -232,3 +232,14 @@ MariaDB runs in Docker and the data survives server and container restarts. Edit
 - **Backend:** a connection pool (`src/db.js`) with the passwords in `.env`, a connection check at startup, parameterized queries only, a `LEFT JOIN` that brings the category name with every item, the new route `GET /categorii`, and a foreign key error answered with 400.
 - **Frontend:** the same form (`FilmForm`) adds and edits; the detail page has Edit and Remove (with a confirmation). Editing changes only the My List item, not the catalog title.
 - **Changes in behaviour:** the format defaults to `movie` and the category is optional ("No category"); the server orders My List with the unwatched titles first, then the newest; My List is the start page again (`/`), the catalog stays on `/catalog`.
+
+## Stage 10: checklist
+- [x] **S10-R1** There are tables with primary keys and foreign keys (`database/schema.sql`).
+- [x] **S10-R2** The data survives a server and a container restart (`docker-compose.yml`, volume `db_data`).
+- [x] **S10-R3** The list shows the category name, brought by a JOIN (`backend/src/routes/lista.js`).
+- [x] **S10-R4** Adding, editing, toggling and deleting work from the interface.
+- [x] **S10-R5** No query builds SQL from values sent by the client.
+- [x] **S10-R6** `.env` is not on GitHub, and the app does not connect as `root`.
+- [x] **S10-R7** `docker compose up -d` starts the database, and `docker compose down -v` resets it to the test data.
+- [x] **S10-R8** The README has the stage section, and `ai-log/etapa-10.md` is filled in.
+- [x] **S10-R9** The commit `Stage 10: ...` is published on GitHub.

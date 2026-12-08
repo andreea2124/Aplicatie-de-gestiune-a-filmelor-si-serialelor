@@ -1,5 +1,7 @@
 import express from "express";
 import cors from "cors";
+import { requireAuth } from "./middleware/auth.js";
+import authRouter from "./routes/auth.js";
 import categoriiRouter from "./routes/categorii.js";
 import cautaRouter from "./routes/cauta.js";
 import filmeRouter from "./routes/filme.js";
@@ -18,10 +20,12 @@ app.get("/health", (req, res) => {
   res.json({ status: "ok" });
 });
 
-app.use("/filme", filmeRouter); // catalogul: citire și adăugare
-app.use("/lista", listaRouter); // My List, CRUD
+app.use("/auth", authRouter); // înregistrare, autentificare, utilizatorul curent
+app.use("/filme", filmeRouter); // catalogul: citire publică, adăugare doar cu token
+// Tot ce e sub /lista cere un token valid
+app.use("/lista", requireAuth, listaRouter); // My List, CRUD
 app.use("/categorii", categoriiRouter);
-app.use("/cauta", cautaRouter); // sugestii și detalii de la TMDB, pentru formularul „Custom title”
+app.use("/cauta", requireAuth, cautaRouter); // sugestii și detalii de la TMDB, pentru formularul „Custom title”
 
 // Rută necunoscută
 app.use((req, res) => {

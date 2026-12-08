@@ -64,5 +64,35 @@
     "vizionat": true,
     "rating": 5,
     "id": 7
+  },
+  {
+    "user_id": 2,
+    "catalogId": 1,
+    "titlu": "Inception",
+    "format": "movie",
+    "categorie": "SF",
+    "vizionat": false,
+    "rating": 0,
+    "id": 8
+  },
+  {
+    "user_id": 2,
+    "catalogId": 2,
+    "titlu": "Breaking Bad",
+    "format": "series",
+    "categorie": "Drama",
+    "vizionat": true,
+    "rating": 0,
+    "id": 9
+  },
+  {
+    "user_id": 2,
+    "catalogId": 3,
+    "titlu": "Spirited Away",
+    "format": "animation",
+    "categorie": "Drama",
+    "vizionat": false,
+    "rating": 0,
+    "id": 10
   }
 ]

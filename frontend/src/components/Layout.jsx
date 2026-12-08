@@ -1,5 +1,6 @@
-import { useEffect, useState } from "react";
+import { startTransition, useEffect, useState } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
+import { useAuth } from "../auth/AuthContext.jsx";
 import { CATEGORII, FORMATE } from "../constants.js";
 import { minuteVazute } from "../logica.js";
 import { useLista } from "../useLista.js";
@@ -26,6 +27,7 @@ export default function Layout() {
   const [statsDeschise, setStatsDeschise] = useState(false);
   const { pathname } = useLocation();
   const navigate = useNavigate();
+  const { user, logout } = useAuth();
   const {
     filme,
     catalog,
@@ -48,6 +50,15 @@ export default function Layout() {
     const noua = tema === "dark" ? "light" : "dark";
     setTema(noua);
     document.documentElement.dataset.theme = noua;
+  }
+
+  // Ambele în aceeași tranziție: altfel ProtectedRoute ar vedea întâi „fără utilizator” pe pagina
+  // privată și ar reține-o, iar următorul cont ar ajunge pe pagina celui dinainte.
+  function handleLogout() {
+    startTransition(() => {
+      logout();
+      navigate("/login");
+    });
   }
 
   const gata = !loading && !error;
@@ -80,41 +91,67 @@ export default function Layout() {
           <NavLink to="/catalog" className={navClass}>
             Catalog
           </NavLink>
-          <NavLink to="/" end className={navClass}>
-            My List
-            {gata && (
-              // aici „aterizează” biletul care zboară la adăugarea din catalog
-              <span className={styles.navCount} id="nav-lista" aria-label={`${filme.length} items`}>
-                {filme.length}
-              </span>
-            )}
-          </NavLink>
+          {user && (
+            <NavLink to="/" end className={navClass}>
+              My List
+              {gata && (
+                // aici „aterizează” biletul care zboară la adăugarea din catalog
+                <span className={styles.navCount} id="nav-lista" aria-label={`${filme.length} items`}>
+                  {filme.length}
+                </span>
+              )}
+            </NavLink>
+          )}
           <NavLink to="/despre" className={navClass}>
             About
           </NavLink>
+          <span className={styles.account}>
+            {user ? (
+              <>
+                <span className={styles.user}>{user.nume}</span>
+                <button type="button" className={styles.logout} onClick={handleLogout} data-testid="logout">
+                  Log out
+                </button>
+              </>
+            ) : (
+              <>
+                <NavLink to="/login" className={navClass}>
+                  Log in
+                </NavLink>
+                <NavLink to="/register" className={navClass}>
+                  Sign up
+                </NavLink>
+              </>
+            )}
+          </span>
         </nav>
         <div className={styles.topActions}>
-          <button type="button" className={styles.topBtn} onClick={() => setRandom(true)} disabled={!gata} title="Random pick">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-              <rect x="3" y="3" width="18" height="18" rx="4" />
-              <circle cx="8.5" cy="8.5" r="1.3" fill="currentColor" />
-              <circle cx="12" cy="12" r="1.3" fill="currentColor" />
-              <circle cx="15.5" cy="15.5" r="1.3" fill="currentColor" />
-            </svg>
-            <span className={styles.topLabel}>Random pick</span>
-          </button>
-          <button
-            type="button"
-            className={styles.topBtn}
-            onClick={() => setStatsDeschise(true)}
-            disabled={!gata}
-            title="Your stats"
-          >
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
-              <path d="M4 20V10M10 20V4M16 20v-7M22 20H2" />
-            </svg>
-            <span className={styles.topLabel}>Your stats</span>
-          </button>
+          {/* Random pick și Your stats apar doar după autentificare */}
+          {user && (
+            <>
+              <button type="button" className={styles.topBtn} onClick={() => setRandom(true)} disabled={!gata} title="Random pick">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                  <rect x="3" y="3" width="18" height="18" rx="4" />
+                  <circle cx="8.5" cy="8.5" r="1.3" fill="currentColor" />
+                  <circle cx="12" cy="12" r="1.3" fill="currentColor" />
+                  <circle cx="15.5" cy="15.5" r="1.3" fill="currentColor" />
+                </svg>
+                <span className={styles.topLabel}>Random pick</span>
+              </button>
+              <button
+                type="button"
+                className={styles.topBtn}
+                onClick={() => setStatsDeschise(true)}
+                disabled={!gata}
+                title="Your stats"
+              >
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+                  <path d="M4 20V10M10 20V4M16 20v-7M22 20H2" />
+                </svg>
+                <span className={styles.topLabel}>Your stats</span>
+              </button>
+            </>
+          )}
           <button
             type="button"
             className={styles.themeToggle}
@@ -138,7 +175,7 @@ export default function Layout() {
           </div>
           <div className={styles.heroText}>
             <p>Your personal collection of movies and TV shows. Pick from the catalog, track what you watch, rate it.</p>
-            {gata && (
+            {user && gata && (
               <ul className={styles.stats} aria-label="Your list at a glance">
                 {cifre.map((c) => (
                   <li key={c.eticheta}>
@@ -169,11 +206,11 @@ export default function Layout() {
 
       <Toast />
 
-      {statsDeschise && (
+      {user && statsDeschise && (
         <Statistici lista={listaCompleta} categorii={CATEGORII} onInchide={() => setStatsDeschise(false)} />
       )}
 
-      {random && (
+      {user && random && (
         <RandomPick
           catalog={catalog}
           lista={filme}

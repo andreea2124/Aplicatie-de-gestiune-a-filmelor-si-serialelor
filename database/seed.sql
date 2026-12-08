@@ -1211,4 +1211,7 @@ INSERT INTO lista (id, user_id, categorie_id, catalogId, titlu, vizionat, format
   (4, 1, 3, 138, 'The White Lotus', FALSE, 'series', 0, NULL, FALSE),
   (5, 1, 4, 54, 'Bridgerton', TRUE, 'series', 5, NULL, FALSE),
   (6, 1, 5, 64, 'Sherlock', TRUE, 'series', 5, NULL, FALSE),
-  (7, 1, 5, 152, 'The Night Agent', TRUE, 'series', 5, NULL, FALSE);
+  (7, 1, 5, 152, 'The Night Agent', TRUE, 'series', 5, NULL, FALSE),
+  (8, 2, 6, 1, 'Inception', FALSE, 'movie', 0, NULL, FALSE),
+  (9, 2, 3, 2, 'Breaking Bad', TRUE, 'series', 0, NULL, FALSE),
+  (10, 2, 3, 3, 'Spirited Away', FALSE, 'animation', 0, NULL, FALSE);

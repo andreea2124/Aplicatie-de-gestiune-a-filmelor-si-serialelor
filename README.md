@@ -20,12 +20,12 @@ Sample data used across all stages:
 
 ## How to run
 cp .env.example .env                          # database passwords for Docker
-cp backend/.env.example backend/.env          # the same values, read by the server
+cp backend/.env.example backend/.env          # the same values, read by the server; set your own JWT_SECRET
 docker compose up -d                          # MariaDB (Docker Desktop must be running)
 cd backend && npm install && npm run dev      # terminal 1, API on http://localhost:3001
 cd frontend && npm install && npm run dev     # terminal 2, http://localhost:5173
 
-Then open the address printed in the terminal (http://localhost:5173). Requires Docker Desktop and Node `^20.19` or `>=22.12` (Vite 8). The API address is read from `VITE_API_URL` (default `http://localhost:3001`); `frontend/.env.example` documents it. The backend reads `PORT`, `CORS_ORIGIN`, the database settings (`DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME`) and, optionally, `TMDB_API_KEY` from `backend/.env` (see `backend/.env.example`). With a free TMDB key, the "Custom title" form suggests titles while you type and, for the one you pick, adds it to the catalog with its poster, runtime or seasons and description; without the key the form works as before, only without suggestions. The data is stored in MariaDB (see stage 10) and survives restarts.
+Then open the address printed in the terminal (http://localhost:5173). Requires Docker Desktop and Node `^20.19` or `>=22.12` (Vite 8). The API address is read from `VITE_API_URL` (default `http://localhost:3001`); `frontend/.env.example` documents it. The backend reads `PORT`, `CORS_ORIGIN`, the database settings (`DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME`), `JWT_SECRET` (at least 32 characters, required), `JWT_EXPIRES_IN` and, optionally, `TMDB_API_KEY` from `backend/.env` (see `backend/.env.example`). With a free TMDB key, the "Custom title" form suggests titles while you type and, for the one you pick, adds it to the catalog with its poster, runtime or seasons and description; without the key the form works as before, only without suggestions. The data is stored in MariaDB (see stage 10) and survives restarts.
 
 The static mockup from stages 1 and 2 can still be opened directly: `mockup/index.html` in a browser, no build step, no server.
 
@@ -96,7 +96,7 @@ The data logic (`stergeFilm`, `inlocuieste`, `dinCatalog`, `dinFormular`, `ratin
 | Tool | Used for |
 | ---- | -------- |
 | ChatGPT / Gemini | Structuring the README file and adapting the data model for movies and series. |
-| Claude Code | Reviewing the project against each stage guide, fixing the React app to match the mockup, and building the catalog, My List, title details, the mock API (stage 6), the form with server saving (stage 7), routing (stage 8), the Express backend (stage 9) and the MariaDB database with editing (stage 10). |
+| Claude Code | Reviewing the project against each stage guide, fixing the React app to match the mockup, and building the catalog, My List, title details, the mock API (stage 6), the form with server saving (stage 7), routing (stage 8), the Express backend (stage 9), the MariaDB database with editing (stage 10) and authentication with JWT (stage 11). |
 
 Details per stage: see the `ai-log/` folder.
 
@@ -111,7 +111,8 @@ Details per stage: see the `ai-log/` folder.
 - [x] Stage 8: routing and detail page
 - [x] Stage 9: own backend with Express
 - [x] Stage 10: MariaDB and full CRUD
-- [ ] Stage 11: authentication with JWT
+- [x] Stage 11: authentication with JWT
+- [ ] Stage 12: Docker Compose
 
 ## Stage 1: checklist
 - [x] **S1-R1** The theme is approved, and the README has the description, the fields, the sample data and how to run.
@@ -177,7 +178,7 @@ json-server is gone. The API is an Express server in `backend/`, with REST route
 - `GET /cauta?q=` and `GET /cauta/:tip/:id` (in `src/routes/cauta.js`, using `src/tmdb.js`) are the only routes that talk to an outside service: they search TMDB for the "Custom title" form, so the API key stays on the server. `POST /filme` adds a title to the catalog: a title typed by hand in the form goes into the catalog first (with the details TMDB found, if a suggestion was picked) and then into My List, with a `catalogId`, like any catalog title. If the same IMDb id or title and format already exists, the existing one is returned and nothing is duplicated. `validation.js` has one allow list for `/lista` and another for `/filme`. Like My List, the new catalog titles live in memory and reset on restart (stage 10 turns this into an `INSERT`).
 - The catalog (190 titles) and the initial My List moved from `frontend/db.json` to `backend/src/data/`. `db.json`, the `api` script and the `json-server` package were removed from the frontend; `request` in `src/api.js` now shows the `error` text sent by the server.
 
-Testing with curl (Git Bash):
+Testing with curl (Git Bash; since stage 11 the `/lista` routes also need a token, see below):
 
     curl -s -w ' -> %{http_code}
 ' http://localhost:3001/lista
@@ -243,3 +244,27 @@ MariaDB runs in Docker and the data survives server and container restarts. Edit
 - [x] **S10-R7** `docker compose up -d` starts the database, and `docker compose down -v` resets it to the test data.
 - [x] **S10-R8** The README has the stage section, and `ai-log/etapa-10.md` is filled in.
 - [x] **S10-R9** The commit `Stage 10: ...` is published on GitHub.
+
+## Stage 11: authentication
+Register and login with hashed passwords (bcrypt) and JWT. Every item in My List belongs to a user, and the user id always comes from the token, never from the request body. Demo accounts: `ana@plot.local` and `bogdan@plot.local`, password `parola123`.
+
+The database has to be created again, because the SQL scripts run only on an empty volume. Add `JWT_SECRET` and `JWT_EXPIRES_IN` to `backend/.env` (see `backend/.env.example`); the server refuses to start without a secret of at least 32 characters.
+
+    docker compose down -v
+    docker compose up -d
+
+- **Backend:** `POST /auth/register`, `POST /auth/login` and `GET /auth/me` (`src/routes/auth.js`); `requireAuth` (`src/middleware/auth.js`) protects `/lista`, `/cauta` and `POST /filme`. A wrong password and an unknown email get the same answer, another user's item answers 404, and the password hash is never sent to the client.
+- **Frontend:** `auth/AuthContext.jsx` and `auth/ProtectedRoute.jsx`, the pages `/login` and `/register`, the token kept in `localStorage` and sent by `request` in `src/api.js`; a 401 on a protected route logs the user out.
+- **Public and private:** the catalog (`/catalog`, `/catalog/:id`) and About can be seen without an account. My List is private; "Add to My List" sends a visitor to the login page and back. Random pick, Your stats and the header numbers appear only after logging in.
+- **Shared catalog:** a title typed by hand goes into the catalog that everyone sees; the list, notes, rating and status stay private.
+- The token in `localStorage` is a simplification: any script running in the page can read it, so real applications prefer `httpOnly` cookies.
+
+Testing with curl (Git Bash):
+
+    TOKEN=$(curl -s -X POST localhost:3001/auth/login -H "Content-Type: application/json" -d '{"email":"ana@plot.local","parola":"parola123"}' | node -pe "JSON.parse(require('fs').readFileSync(0)).token")
+    curl -s -w ' -> %{http_code}
+' localhost:3001/lista                                      # 401
+    curl -s -w ' -> %{http_code}
+' -H "Authorization: Bearer $TOKEN" localhost:3001/lista    # Ana's items only
+    curl -s -w ' -> %{http_code}
+' -H "Authorization: Bearer $TOKEN" localhost:3001/lista/8  # Bogdan's item: 404

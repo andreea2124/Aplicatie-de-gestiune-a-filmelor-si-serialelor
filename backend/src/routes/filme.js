@@ -1,5 +1,6 @@
 import { Router } from "express";
 import { pool } from "../db.js";
+import { requireAuth } from "../middleware/auth.js";
 import { parseId, valideazaTitluCatalog } from "../validation.js";
 
 const router = Router();
@@ -45,7 +46,7 @@ router.get("/:id", async (req, res) => {
 // POST /filme: adaugă un titlu în catalog. Un titlu scris de mână în formular intră aici, cu detaliile
 // de la TMDB dacă s-a ales unul dintre sugestii. Dacă există deja (același id IMDb, sau același titlu și
 // format), se întoarce cel existent, cu 200, ca să nu se dubleze.
-router.post("/", async (req, res) => {
+router.post("/", requireAuth, async (req, res) => {
   const { erori, date } = valideazaTitluCatalog(req.body ?? {});
   if (erori.length > 0) {
     return res.status(400).json({ error: erori.join("; ") });

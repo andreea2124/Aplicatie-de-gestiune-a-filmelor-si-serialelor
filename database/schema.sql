@@ -1,4 +1,4 @@
--- Schema Plot, Etapa 10
+-- Schema Plot, Etapa 11
 -- Rulează automat la prima pornire a containerului de MariaDB
 -- (montat în /docker-entrypoint-initdb.d prin docker-compose.yml).
 -- Datele de test (catalogul și My List) sunt în seed.sql, care rulează imediat după.
@@ -80,6 +80,10 @@ CREATE TABLE lista (
 INSERT INTO categorii (id, nume) VALUES
   (1, 'Action'), (2, 'Comedy'), (3, 'Drama'), (4, 'Romance'), (5, 'Thriller'), (6, 'SF');
 
--- Etapa 10: utilizator demo; autentificarea vine în Etapa 11 (parola nu este folosită încă)
-INSERT INTO users (id, nume, email, parola_hash)
-VALUES (1, 'Demo User', 'demo@plot.local', 'not-set-until-s11');
+-- Utilizatori demo, parola pentru amândoi: parola123 (hash bcrypt, cost 10).
+-- Elementele lor (diferite, ca separarea datelor să se vadă) sunt în seed.sql.
+INSERT INTO users (id, nume, email, parola_hash) VALUES
+  (1, 'Ana Demo', 'ana@plot.local',
+   '$2b$10$lDjas9HX4RQ.2MqOSwyoReOcmJ6VI/PVA4uqG6cS6trJbZ0DgSc8O'),
+  (2, 'Bogdan Demo', 'bogdan@plot.local',
+   '$2b$10$lDjas9HX4RQ.2MqOSwyoReOcmJ6VI/PVA4uqG6cS6trJbZ0DgSc8O');

@@ -1,0 +1,19 @@
+.wrap { max-width: 420px; margin: 0 auto; }
+
+.form { display: flex; flex-direction: column; gap: 12px; }
+
+.form label { display: flex; flex-direction: column; gap: 4px; font-weight: 600; font-size: 0.9rem; }
+
+.form input {
+    padding: 10px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font: inherit;
+    font-weight: 400;
+    background: var(--card);
+    color: var(--text);
+}
+
+.alt { margin-top: 16px; font-size: 0.9rem; color: var(--muted); }
+
+.demo { margin-top: 8px; font-size: 0.85rem; color: var(--muted); }

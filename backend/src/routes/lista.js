@@ -4,8 +4,8 @@ import { parseId, valideazaFilm } from "../validation.js";
 
 const router = Router();
 
-// Etapa 10: utilizator demo fix. În Etapa 11 este înlocuit cu id-ul din token.
-const DEMO_USER_ID = 1;
+// Regula de proprietate: fiecare interogare filtrează după req.user.id,
+// adică după id-ul din token, niciodată după un user_id trimis de client.
 
 // JOIN cu categorii, ca răspunsul să conțină și numele categoriei
 const SELECT_ELEMENT = `
@@ -48,7 +48,7 @@ async function loadElement(req, res) {
     res.status(400).json({ error: "Invalid id" });
     return null;
   }
-  const element = await getElement(id, DEMO_USER_ID);
+  const element = await getElement(id, req.user.id);
   if (!element) {
     res.status(404).json({ error: "Title not found" });
     return null;
@@ -60,7 +60,7 @@ async function loadElement(req, res) {
 router.get("/", async (req, res) => {
   const [rows] = await pool.query(
     `${SELECT_ELEMENT} WHERE l.user_id = ? ORDER BY l.vizionat ASC, l.created_at DESC, l.id DESC`,
-    [DEMO_USER_ID],
+    [req.user.id],
   );
   res.json(rows.map(mapElement));
 });
@@ -79,12 +79,12 @@ router.post("/", async (req, res) => {
   }
   // Numele coloanelor vin din cheile validate; valorile călătoresc separat, prin semnele de întrebare
   const coloane = ["user_id", ...Object.keys(date)];
-  const valori = [DEMO_USER_ID, ...Object.entries(date).map(([col, v]) => valoareSql(col, v))];
+  const valori = [req.user.id, ...Object.entries(date).map(([col, v]) => valoareSql(col, v))];
   const [result] = await pool.query(
     `INSERT INTO lista (${coloane.join(", ")}) VALUES (${coloane.map(() => "?").join(", ")})`,
     valori,
   );
-  res.status(201).json(await getElement(result.insertId, DEMO_USER_ID));
+  res.status(201).json(await getElement(result.insertId, req.user.id));
 });
 
 // PATCH /lista/:id (modificare parțială)
@@ -103,16 +103,16 @@ router.patch("/:id", async (req, res) => {
   await pool.query(`UPDATE lista SET ${set} WHERE id = ? AND user_id = ?`, [
     ...coloane.map((col) => valoareSql(col, date[col])),
     element.id,
-    DEMO_USER_ID,
+    req.user.id,
   ]);
-  res.json(await getElement(element.id, DEMO_USER_ID));
+  res.json(await getElement(element.id, req.user.id));
 });
 
 // DELETE /lista/:id
 router.delete("/:id", async (req, res) => {
   const element = await loadElement(req, res);
   if (!element) return;
-  await pool.query("DELETE FROM lista WHERE id = ? AND user_id = ?", [element.id, DEMO_USER_ID]);
+  await pool.query("DELETE FROM lista WHERE id = ? AND user_id = ?", [element.id, req.user.id]);
   res.status(204).end();
 });
 

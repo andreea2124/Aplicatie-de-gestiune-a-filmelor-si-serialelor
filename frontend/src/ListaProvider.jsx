@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
+import { useAuth } from "./auth/AuthContext.jsx";
 import { ListaContext } from "./ListaContext.js";
 import { createFilm, createTitluCatalog, deleteFilm, fetchCategorii, fetchFilme, fetchLista, updateFilm } from "./api.js";
 import {
@@ -18,12 +20,18 @@ import {
 // ca să nu se reîncarce la fiecare schimbare de pagină și ca ferestrele din antet să meargă pe orice pagină.
 // Orice modificare merge întâi la server, apoi în state, cu obiectul întors de server.
 export default function ListaProvider({ children }) {
+  const { user } = useAuth();
+  const userId = user?.id ?? null; // null = vizitator: vede doar catalogul
+  const navigate = useNavigate();
+  const location = useLocation();
   const [filme, setFilme] = useState([]);
   const [catalog, setCatalog] = useState([]);
   const [categorii, setCategorii] = useState([]); // { id, nume }, din tabela categorii
-  const [loading, setLoading] = useState(true);
-  // eroarea de la încărcare (nu e ce arăta) și eroarea unei acțiuni (lista rămâne pe ecran)
-  const [error, setError] = useState(null);
+  const [loadingCatalog, setLoadingCatalog] = useState(true);
+  const [listaPentru, setListaPentru] = useState(null); // al cui este My List deja încărcat
+  // erorile de la încărcare (nu e ce arăta) și eroarea unei acțiuni (lista rămâne pe ecran)
+  const [eroareCatalog, setEroareCatalog] = useState(null);
+  const [eroareLista, setEroareLista] = useState(null);
   const [eroareActiune, setEroareActiune] = useState(null);
   // cereri în curs: id-uri din listă (bifare, rating, ștergere) și id-uri din catalog (adăugare)
   const [idsOcupate, setIdsOcupate] = useState([]);
@@ -34,26 +42,36 @@ export default function ListaProvider({ children }) {
   // filtrul de status din My List; stă aici ca să-l poată schimba și cifrele din antet (Layout)
   const [statusLista, setStatusLista] = useState("toate");
 
-  // Rulează o singură dată: catalogul, lista și categoriile, în paralel
+  // La schimbarea contului nu rămâne nimic de la utilizatorul dinainte (nici „Undo”).
+  // Se face în timpul randării, ca lista veche să nu apară nicio clipă.
+  const [proprietar, setProprietar] = useState(userId);
+  if (proprietar !== userId) {
+    setProprietar(userId);
+    setFilme([]);
+    setListaPentru(null);
+    setEroareLista(null);
+    setEroareActiune(null);
+    setIdsOcupate([]);
+    setSeAdauga([]);
+    setToast(null);
+    setStatusLista("toate");
+  }
+
+  // Catalogul și categoriile sunt publice: se cer o singură dată
   useEffect(() => {
     let ignore = false; // nu se setează state dacă aplicația s-a închis între timp
 
     async function load() {
       try {
-        const [dateCatalog, dateLista, dateCategorii] = await Promise.all([
-          fetchFilme(),
-          fetchLista(),
-          fetchCategorii(),
-        ]);
+        const [dateCatalog, dateCategorii] = await Promise.all([fetchFilme(), fetchCategorii()]);
         if (!ignore) {
           setCatalog(dateCatalog);
-          setFilme(dateLista);
           setCategorii(dateCategorii);
         }
       } catch (err) {
-        if (!ignore) setError(err.message);
+        if (!ignore) setEroareCatalog(err.message);
       } finally {
-        if (!ignore) setLoading(false);
+        if (!ignore) setLoadingCatalog(false);
       }
     }
 
@@ -62,6 +80,31 @@ export default function ListaProvider({ children }) {
       ignore = true;
     };
   }, []);
+
+  // My List se cere după autentificare și din nou la schimbarea contului
+  useEffect(() => {
+    if (userId === null) return;
+    let ignore = false;
+
+    async function load() {
+      try {
+        const dateLista = await fetchLista();
+        if (!ignore) setFilme(dateLista);
+      } catch (err) {
+        if (!ignore) setEroareLista(err.message);
+      } finally {
+        if (!ignore) setListaPentru(userId);
+      }
+    }
+
+    load();
+    return () => {
+      ignore = true;
+    };
+  }, [userId]);
+
+  const loading = loadingCatalog || (userId !== null && listaPentru !== userId);
+  const error = eroareCatalog || eroareLista;
 
   useEffect(() => () => clearTimeout(timerToast.current), []);
 
@@ -135,6 +178,11 @@ export default function ListaProvider({ children }) {
 
   // Titlu din catalog (sau din Random pick); butonul e blocat cât timp se trimite.
   function handleAdaugaDinCatalog(titlu) {
+    if (userId === null) {
+      // un vizitator ajunge la login, apoi înapoi la pagina de unde a apăsat
+      navigate("/login", { state: { from: location } });
+      return;
+    }
     if (idsInLista.includes(titlu.id)) return;
     cuCerere(setSeAdauga, titlu.id, async () => {
       const creat = await createFilm(dinCatalog(titlu));

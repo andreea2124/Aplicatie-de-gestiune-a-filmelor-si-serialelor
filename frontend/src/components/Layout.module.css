@@ -293,7 +293,9 @@
 }
 
 .nav {
+    flex: 1;
     display: flex;
+    align-items: center;
     gap: 6px;
 }
 
@@ -388,6 +390,38 @@
 
 .theme-toggle:hover { background: rgba(216, 168, 88, 0.25); }
 
+/* numele utilizatorului și butonul de ieșire, sau linkurile de autentificare */
+.account {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.user {
+    max-width: 18ch;
+    overflow: hidden;
+    padding: 0 8px;
+    color: #fff1d6;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.logout {
+    padding: 5px 12px;
+    border: 1px solid rgba(216, 168, 88, 0.6);
+    border-radius: 8px;
+    background: transparent;
+    color: #fff1d6;
+    font: inherit;
+    font-size: 0.86rem;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.logout:hover { background: rgba(216, 168, 88, 0.2); }
+
 .main {
     max-width: 1240px;
     margin: 26px auto;
@@ -425,7 +459,9 @@
     .marquee { padding: 18px 34px 10px; }
     .nav { gap: 0; }
     .link { padding: 6px 8px; font-size: 0.92rem; }
-    .topbar { gap: 10px; }
+    /* pe telefon navigația trece pe al doilea rând */
+    .topbar { flex-wrap: wrap; gap: 6px 10px; }
+    .nav { order: 1; flex-basis: 100%; flex-wrap: wrap; }
     .brand { font-size: 1.25rem; }
     .stat b { font-size: 1.3rem; }
 }

@@ -1,5 +1,6 @@
 // Generează database/seed.sql (datele de test) din backend/src/data/:
-// catalog.json (catalogul) și lista-initiala.json (My List la prima pornire).
+// catalog.json (catalogul) și lista-initiala.json (My List la prima pornire, pentru utilizatorii
+// demo din schema.sql: fără user_id în fișier = Ana, id 1; user_id 2 = Bogdan).
 // Rulare, din rădăcină: node scripts/build-seed.mjs
 // Apoi: docker compose down -v, docker compose up -d
 import { readFileSync, writeFileSync } from "node:fs";
@@ -28,10 +29,10 @@ function inserare(tabel, coloane, randuri) {
 
 const randCatalog = catalog.map((t) => ({ ...t, categorie_id: idCategorie(t.categorie) }));
 const randLista = lista.map((f) => ({
+  user_id: 1,
   rating: 0,
   manual: false,
   ...f,
-  user_id: 1,
   categorie_id: idCategorie(f.categorie),
 }));
 

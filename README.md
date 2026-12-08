@@ -268,3 +268,14 @@ Testing with curl (Git Bash):
 ' -H "Authorization: Bearer $TOKEN" localhost:3001/lista    # Ana's items only
     curl -s -w ' -> %{http_code}
 ' -H "Authorization: Bearer $TOKEN" localhost:3001/lista/8  # Bogdan's item: 404
+
+## Stage 11: checklist
+- [x] **S11-R1** Register creates an account, and the database keeps only a bcrypt hash (`backend/src/routes/auth.js`; `SELECT parola_hash FROM users`).
+- [x] **S11-R2** A wrong password and an unknown email get the same 401 message (`backend/src/routes/auth.js`).
+- [x] **S11-R3** Without a token the protected route answers 401 (`backend/src/app.js`, `src/middleware/auth.js`; curl above).
+- [x] **S11-R4** Two users see different lists (log in as Ana, then Bogdan).
+- [x] **S11-R5** Another user's item answers 404 on read, update and delete (`backend/src/routes/lista.js`, `loadElement`).
+- [x] **S11-R6** `user_id` comes only from `req.user.id` (`backend/src/routes/lista.js`).
+- [x] **S11-R7** A refresh keeps the session, and "Log out" closes it (`frontend/src/auth/AuthContext.jsx`).
+- [x] **S11-R8** The README has the stage section, and `ai-log/etapa-11.md` is filled in.
+- [x] **S11-R9** The commit `Stage 11: ...` is published on GitHub.

@@ -310,3 +310,13 @@ App: http://localhost:8080 · API: http://localhost:3001 · demo accounts `ana@p
 | `docker compose logs -f backend` | follows the backend log |
 | `docker compose down` | stops everything, keeps the data |
 | `docker compose down -v` | stops and deletes the database, so the SQL scripts run again |
+
+## Stage 12: checklist
+- [x] **S12-R1** On a clean clone, `docker compose up --build` starts all three services (`docker-compose.yml`, `backend/Dockerfile`, `frontend/Dockerfile`; clone, `cp .env.example .env`, up).
+- [x] **S12-R2** The app opens on port 8080 and login works (`docker-compose.yml`: `CORS_ORIGIN`, `VITE_API_URL`; open http://localhost:8080).
+- [x] **S12-R3** A refresh on a detail page is not a 404 (`frontend/nginx.conf`, `try_files`; refresh `/lista/1`).
+- [x] **S12-R4** The data survives `docker compose down` followed by `up` (`docker-compose.yml`, volume `db_data`).
+- [x] **S12-R5** `.env.example` is in the repository and `.env` is not (`.env.example`, `.gitignore`).
+- [x] **S12-R6** `package-lock.json` is on GitHub for both projects (`backend/`, `frontend/`).
+- [x] **S12-R7** The README has the stage section, and `ai-log/etapa-12.md` is filled in.
+- [x] **S12-R8** The commit `Stage 12: ...` is published on GitHub.

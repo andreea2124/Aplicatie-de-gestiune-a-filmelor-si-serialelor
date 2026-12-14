@@ -2,13 +2,23 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "./auth/AuthContext.jsx";
 import { ListaContext } from "./ListaContext.js";
-import { createFilm, createTitluCatalog, deleteFilm, fetchCategorii, fetchFilme, fetchLista, updateFilm } from "./api.js";
+import {
+  createFilm,
+  createTitluCatalog,
+  deleteFilm,
+  fetchCategorii,
+  fetchFilme,
+  fetchLista,
+  salveazaOrdine,
+  updateFilm,
+} from "./api.js";
 import {
   completeazaDinCatalog,
   dinCatalog,
   existaTitlu,
   idsDinCatalog,
   inlocuieste,
+  pozitieNoua,
   ratingNou,
   schimbareEpisoade,
   schimbareVizionat,
@@ -219,6 +229,32 @@ export default function ListaProvider({ children }) {
     });
   }
 
+  // „+ Up next” pe bilet: titlul intră la sfârșitul cozii; apăsat din nou, iese din coadă.
+  function handleUpNext(id) {
+    if (idsOcupate.includes(id)) return;
+    const film = filme.find((f) => f.id === id);
+    const ordine = film.ordine != null ? null : pozitieNoua(filme);
+    cuCerere(setIdsOcupate, id, async () => {
+      const actualizat = await updateFilm(id, { ordine });
+      setFilme((prev) => inlocuieste(prev, actualizat));
+    });
+  }
+
+  // Noua ordine din Up next (după drag-and-drop sau săgeți): serverul întoarce toată lista.
+  const [ordineSeSalveaza, setOrdineSeSalveaza] = useState(false);
+  async function handleOrdine(ids) {
+    if (ordineSeSalveaza) return;
+    setOrdineSeSalveaza(true);
+    try {
+      setFilme(await salveazaOrdine(ids));
+      setEroareActiune(null);
+    } catch (err) {
+      setEroareActiune(err.message);
+    } finally {
+      setOrdineSeSalveaza(false);
+    }
+  }
+
   // Readuce în listă un titlu șters (primește alt id de la server și apare primul).
   async function anuleazaStergerea(film) {
     const faraId = Object.fromEntries(Object.entries(film).filter(([camp]) => camp !== "id"));
@@ -276,6 +312,9 @@ export default function ListaProvider({ children }) {
     handleRating,
     handleEpisoade,
     handleDelete,
+    handleUpNext,
+    handleOrdine,
+    ordineSeSalveaza,
     stergeElement,
     sincronizeaza,
     statusLista,

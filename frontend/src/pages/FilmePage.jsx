@@ -2,8 +2,10 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import FilmForm from "../components/FilmForm.jsx";
 import FilmList from "../components/FilmList.jsx";
+import Recomandari from "../components/Recomandari.jsx";
+import UpNext from "../components/UpNext.jsx";
 import { FORMATE } from "../constants.js";
-import { filtreazaLista, numaraStatus, sorteaza } from "../logica.js";
+import { coadaUpNext, filtreazaLista, numaraStatus, sorteaza } from "../logica.js";
 import { useLista } from "../useLista.js";
 import { useTitlu } from "../useTitlu.js";
 import styles from "./FilmePage.module.css";
@@ -17,7 +19,8 @@ const STATUSURI = [
   { id: "vazute", eticheta: "Watched" },
 ];
 
-// Pagina principală (/): My List și formularul pentru titlu propriu. Catalogul are pagina lui (/catalog).
+// Pagina principală (/): formularul pentru titlu propriu, Up next, My List și recomandările.
+// Catalogul are pagina lui (/catalog).
 // Datele și acțiunile vin din ListaProvider (useLista).
 export default function FilmePage() {
   useTitlu("My List");
@@ -36,6 +39,11 @@ export default function FilmePage() {
     handleRating,
     handleEpisoade,
     handleDelete,
+    handleUpNext,
+    handleOrdine,
+    ordineSeSalveaza,
+    idsInLista,
+    handleAdaugaDinCatalog,
     statusLista: status,
     setStatusLista: setStatus,
   } = useLista();
@@ -78,10 +86,21 @@ export default function FilmePage() {
 
   const numere = numaraStatus(filme);
   const vizibile = sorteaza(filtreazaLista(listaCompleta, text, status), sortare);
+  const coada = coadaUpNext(listaCompleta);
+  const pozitiiUpNext = new Map(coada.map((f, i) => [f.id, i + 1]));
 
   return (
     <>
       <FilmForm categorii={categorii} formate={FORMATE} catalog={catalog} onSubmit={handleAdd} />
+
+      {deVazut > 0 && (
+        <UpNext
+          coada={coada}
+          ocupat={ordineSeSalveaza}
+          onOrdine={handleOrdine}
+          onScoate={handleUpNext}
+        />
+      )}
 
       <section className="panel" id="my-list" aria-labelledby="titlu-lista">
         <div className="panel-head">
@@ -144,9 +163,20 @@ export default function FilmePage() {
           onSterge={handleDelete}
           onRating={handleRating}
           onEpisoade={handleEpisoade}
+          onUpNext={handleUpNext}
+          pozitiiUpNext={pozitiiUpNext}
           onCatalog={() => navigate("/catalog", { state: { cauta: true } })}
         />
       </section>
+
+      {filme.length > 0 && (
+        <Recomandari
+          lista={listaCompleta}
+          catalog={catalog}
+          idsInLista={idsInLista}
+          onAdauga={handleAdaugaDinCatalog}
+        />
+      )}
     </>
   );
 }

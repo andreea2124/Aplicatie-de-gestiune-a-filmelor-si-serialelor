@@ -301,6 +301,9 @@ App: http://localhost:8080 · API: http://localhost:3001 · demo accounts `ana@p
 - **Images:** the backend runs `npm ci --omit=dev` and runs as the `node` user, not root. The frontend is built in two steps: Node builds `dist`, then only the files are copied into an nginx image (about 75 MB, no Node inside).
 - **nginx** (`frontend/nginx.conf`): `try_files` sends `index.html` for every unknown address, so a refresh on `/lista/1` or `/catalog/5` opens the page instead of a 404; the files in `/assets/` have a hash in their name and are cached for a year.
 - **Settings:** everything comes from `.env` (not on Git; `.env.example` is). `DB_ROOT_PASSWORD`, `DB_PASSWORD` and `JWT_SECRET` are required: without them compose refuses to start and says which one is missing. The `JWT_SECRET` in `.env.example` is public, for testing only; put a generated one in `.env`. `TMDB_API_KEY` is optional. If port 8080 or 3001 is taken, change `FRONTEND_PORT` or `BACKEND_PORT` in `.env`.
+- **Ready checks:** the backend has its own healthcheck (`GET /health`, which also asks the database), and the frontend starts only after it passes, so `docker compose up -d --wait` returns when the app really answers.
+- **Compression:** the API compresses its answers (`compression`; the whole catalog goes from about 520 KB to 190 KB) and nginx gzips the JS and CSS files; `server_tokens off` hides the nginx version.
+- **Self-check:** `bash scripts/verifica.sh` (Git Bash) repeats the automatic check on a clean copy of the repository: it starts the stack from `.env.example`, logs in, checks CORS and a refresh on `/lista/1`, adds an item, runs `down` and `up`, checks the item is still there, and removes everything at the end. Stop the project's own stack first; if port 8080 is taken, run `FRONTEND_PORT=8081 bash scripts/verifica.sh`.
 - **Unlike the guide,** the database keeps port 3306 published (`DB_PORT`), so the backend can still run with `npm run dev` during development (`docker compose up -d db`).
 
 | Command | What it does |
@@ -320,3 +323,13 @@ App: http://localhost:8080 · API: http://localhost:3001 · demo accounts `ana@p
 - [x] **S12-R6** `package-lock.json` is on GitHub for both projects (`backend/`, `frontend/`).
 - [x] **S12-R7** The README has the stage section, and `ai-log/etapa-12.md` is filled in.
 - [x] **S12-R8** The commit `Stage 12: ...` is published on GitHub.
+
+## Extra: features after stage 12
+Added on top of the guide, after the Docker setup. The database has new parts, so an existing volume has to be created again: `docker compose down -v`, then `docker compose up --build`.
+- **Trailers.** Every catalog title can have a trailer (`trailer`, the YouTube video id; 1182 of 1200 titles). The ids were fetched once from TMDB with `node scripts/build-trailers.mjs` and saved in the catalog and in `seed.sql`, so the trailers work on a clean clone without a TMDB key. "Watch trailer" on a title page opens the video in a window over the page, from `youtube-nocookie.com`. A title typed by hand gets its trailer from TMDB when it is added.
+- **Reviews and the community rating.** Any user can write one review per catalog title (table `recenzii`, `/filme/:id/recenzii`: public `GET`, `PUT` and `DELETE` with a token, only for the user's own review). A review has no stars of its own: it shows the author's rating from My List, so a user never has two ratings for the same title. The community rating is the average of the My List ratings of all users.
+- **Up next.** "+ Up next" on a ticket puts an unwatched title in a queue above My List (`ordine` in `lista`). The queue is reordered by drag-and-drop or with the arrow buttons (`PUT /lista/ordine`), and a title leaves it when it is marked as watched. Random pick can pick from Up next.
+- **Picked for you.** Under My List, rows of "Because you liked X": for the titles rated 4 or 5 stars, catalog titles with the same format and category that are not in the list yet (`recomandari` in `logica.js`).
+- **Profile** (`/profil`, the user's name in the top bar): the list in numbers, the user's reviews, changing the name (`PATCH /auth/me`) and the password (`PUT /auth/me/parola`, with the current password), and deleting the account (`DELETE /auth/me`, with the password; the list and the reviews go with it, the titles added to the shared catalog stay).
+- **Start page.** The login and sign-up pages show what Plot does, with posters from the catalog, next to the form. `/` still sends visitors to `/login`, and the form keeps its `data-testid` attributes.
+

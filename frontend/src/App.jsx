@@ -10,6 +10,7 @@ import DesprePage from "./pages/DesprePage.jsx";
 import LoginPage from "./pages/LoginPage.jsx";
 import RegisterPage from "./pages/RegisterPage.jsx";
 import NotFoundPage from "./pages/NotFoundPage.jsx";
+import ProfilPage from "./pages/ProfilPage.jsx";
 
 // Harta rutelor. Layout înconjoară fiecare pagină, iar ListaProvider dă tuturor datele listei.
 // Ruta de detaliu folosește numele resursei din tw.json: /lista/:id;
@@ -31,6 +32,7 @@ export default function App() {
             <Route path="/" element={<FilmePage />} />
             <Route path="/lista" element={<Navigate to="/" replace />} />
             <Route path="/lista/:id" element={<FilmDetaliuPage />} />
+            <Route path="/profil" element={<ProfilPage />} />
           </Route>
 
           <Route path="*" element={<NotFoundPage />} />

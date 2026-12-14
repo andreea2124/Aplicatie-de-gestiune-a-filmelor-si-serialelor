@@ -1,0 +1,187 @@
+.profil {
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+    max-width: 1100px;
+    margin: 0 auto;
+}
+
+/* „legitimația”: inițiala, numele și cifrele listei */
+.card {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 18px 20px;
+    border-top: 6px solid var(--gold);
+}
+
+.avatar {
+    width: 72px;
+    height: 72px;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, var(--curtain), var(--velvet-dark));
+    color: var(--gold);
+    font-family: var(--display);
+    font-size: 2rem;
+    box-shadow: 0 0 0 3px var(--gold), var(--shadow-md);
+}
+
+.who h2 { margin: 0; }
+
+.who p {
+    margin: 2px 0 0;
+    color: var(--muted);
+    font-size: 0.9rem;
+    overflow-wrap: anywhere;
+}
+
+.cifre {
+    grid-column: 1 / -1;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 10px;
+}
+
+.cifre li {
+    padding: 10px 14px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--ticket);
+}
+
+.cifre b {
+    display: block;
+    font-family: var(--serif);
+    font-size: 1.35rem;
+    color: var(--accent-dark);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.cifre span {
+    font-size: 0.66rem;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--muted);
+}
+
+.muted { margin: 0 0 12px; color: var(--muted); font-size: 0.9rem; }
+
+/* recenziile proprii */
+.review-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    gap: 12px;
+}
+
+.review-list li {
+    display: flex;
+    gap: 12px;
+    padding: 10px;
+    border: 1px solid var(--border);
+    border-radius: var(--r-md);
+    background: var(--ticket);
+}
+
+.review-thumb {
+    flex: 0 0 54px;
+    align-self: flex-start;
+    border-radius: 6px;
+    overflow: hidden;
+}
+
+.review-title {
+    font-family: var(--serif);
+    font-weight: 700;
+    color: var(--accent-dark);
+    text-decoration: none;
+}
+
+.review-title:hover { text-decoration: underline; }
+
+.review-date {
+    margin-left: 8px;
+    white-space: nowrap;
+    font-size: 0.75rem;
+    color: var(--muted);
+}
+
+.review-list p {
+    margin: 4px 0 0;
+    font-size: 0.88rem;
+    display: -webkit-box;
+    -webkit-line-clamp: 4;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+/* setările: trei panouri alăturate pe ecrane late */
+.settings {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 22px;
+    align-items: start;
+}
+
+.settings h2 { font-size: 1.3rem; }
+
+.form { display: flex; flex-direction: column; gap: 12px; }
+
+.form label {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-weight: 600;
+    font-size: 0.85rem;
+}
+
+.form input {
+    height: 40px;
+    padding: 0 12px;
+    border: 1.5px solid var(--border);
+    border-radius: var(--r-sm);
+    background: var(--ticket);
+    color: var(--text);
+    font: inherit;
+    font-weight: 400;
+}
+
+.form input:focus {
+    outline: none;
+    border-color: var(--gold);
+    background: var(--card);
+    box-shadow: 0 0 0 3px rgba(216, 168, 88, 0.35);
+}
+
+.form button { align-self: flex-start; }
+
+.ok { margin: 0; color: var(--accent-dark); font-size: 0.88rem; font-weight: 600; }
+.ok::before { content: "✓ "; color: var(--gold); }
+
+.danger { border-color: color-mix(in srgb, #b3402f 45%, var(--border)); }
+
+.delete-btn {
+    padding: 7px 16px;
+    border: 1.5px solid #b3402f;
+    border-radius: 999px;
+    background: transparent;
+    color: #b3402f;
+    font: inherit;
+    font-size: 0.82rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s, color 0.2s;
+}
+
+.delete-btn:hover:not(:disabled) { background: #b3402f; color: #fff; }
+.delete-btn:disabled { opacity: 0.55; cursor: default; }

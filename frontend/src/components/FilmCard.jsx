@@ -1,6 +1,7 @@
 // Un singur film din listă, primit prin props, afișat ca un bilet de cinema.
 // Titlul e link spre pagina de detaliu (/lista/:id).
-// onComuta / onSterge / onRating / onEpisoade sunt opționale: fără ele, cardul doar afișează.
+// onComuta / onSterge / onRating / onEpisoade / onUpNext sunt opționale: fără ele, cardul doar afișează.
+// pozitieUpNext = locul titlului în „Up next” (1, 2, ...), sau null dacă nu e în coadă.
 // ocupat = o cerere pentru acest element e în curs (bifa și ștergerea sunt blocate).
 // Atributele data-testid sunt reperele pentru verificarea automată (Etapele 7 și 8).
 import { useState } from "react";
@@ -11,7 +12,16 @@ import Progres from "./Progres.jsx";
 import Stars from "./Stars.jsx";
 import styles from "./FilmCard.module.css";
 
-export default function FilmCard({ film, ocupat = false, onComuta, onSterge, onRating, onEpisoade }) {
+export default function FilmCard({
+  film,
+  ocupat = false,
+  pozitieUpNext = null,
+  onComuta,
+  onSterge,
+  onRating,
+  onEpisoade,
+  onUpNext,
+}) {
   const stare = film.vizionat ? "Watched" : "Unwatched";
   // bara de episoade se vede mereu; panoul complet (sezoane, binge) se deschide cu „More”
   const [deschis, setDeschis] = useState(false);
@@ -47,7 +57,22 @@ export default function FilmCard({ film, ocupat = false, onComuta, onSterge, onR
             {film.titlu}
           </Link>
         </h3>
-        <span className={`badge badge-${film.format}`}>{ETICHETE_TIP[film.format]}</span>
+        <div className={styles.tagRow}>
+          <span className={`badge badge-${film.format}`}>{ETICHETE_TIP[film.format]}</span>
+          {/* doar titlurile nevăzute pot intra în „Up next” */}
+          {onUpNext && !film.vizionat && (
+            <button
+              type="button"
+              className={pozitieUpNext ? `${styles.upNext} ${styles.queued}` : styles.upNext}
+              onClick={() => onUpNext(film.id)}
+              disabled={ocupat}
+              aria-pressed={Boolean(pozitieUpNext)}
+              title={pozitieUpNext ? "Remove from Up next" : "Add to Up next"}
+            >
+              {pozitieUpNext ? `Up next #${pozitieUpNext}` : "+ Up next"}
+            </button>
+          )}
+        </div>
         {film.vizionat && onRating && (
           <Stars
             valoare={film.rating ?? 0}

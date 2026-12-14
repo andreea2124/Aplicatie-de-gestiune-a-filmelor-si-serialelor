@@ -406,7 +406,14 @@
     font-weight: 600;
     text-overflow: ellipsis;
     white-space: nowrap;
+    text-decoration: none;
+    border-radius: 999px;
+    transition: background 0.2s;
 }
+
+/* numele duce la pagina de profil */
+.user:hover,
+.user-active { background: rgba(255, 241, 214, 0.14); text-decoration: underline; text-underline-offset: 3px; }
 
 .logout {
     padding: 5px 12px;

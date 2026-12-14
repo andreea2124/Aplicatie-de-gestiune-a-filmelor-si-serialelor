@@ -105,6 +105,8 @@ export function filtreazaCatalog(catalog, text, categorie) {
 // Candidații pentru Random pick: titlurile din catalog și cele adăugate manual în listă,
 // cu formatul (și categoria, dacă e aleasă) cerute, fără cele deja văzute.
 export function candidatiRecomandare(catalog, lista, format, categorie, sursa = "catalog") {
+  // din Up next: toată coada, fără filtre de format sau categorie
+  if (sursa === "upnext") return coadaUpNext(lista).map((f) => ({ ...f, deLista: true }));
   // din My List: doar titlurile nevăzute, marcate cu deLista (id-ul e cel din listă)
   if (sursa === "lista") {
     return lista
@@ -199,8 +201,12 @@ export function schimbareEpisoade(f, nou, acum = new Date()) {
   const n = Math.max(0, Math.min(nou, total));
   const vizionat = n === total;
   const schimbare = { episoade: n, vizionat };
-  // data vizionării se notează când titlul devine văzut și se șterge când nu mai e
-  if (vizionat && !f.vizionat) schimbare.vizionatLa = acum.toISOString();
+  // data vizionării se notează când titlul devine văzut și se șterge când nu mai e;
+  // un titlu văzut iese din „Up next”
+  if (vizionat && !f.vizionat) {
+    schimbare.vizionatLa = acum.toISOString();
+    if (f.ordine != null) schimbare.ordine = null;
+  }
   if (!vizionat && f.vizionat) schimbare.vizionatLa = null;
   return schimbare;
 }
@@ -212,9 +218,68 @@ export function schimbareVizionat(f, acum = new Date()) {
   if (f.vizionat && total > 0 && (f.episoade ?? 0) >= total) {
     return { vizionat: false, episoade: 0, vizionatLa: null };
   }
-  return f.vizionat
-    ? { vizionat: false, vizionatLa: null }
-    : { vizionat: true, vizionatLa: acum.toISOString() };
+  if (f.vizionat) return { vizionat: false, vizionatLa: null };
+  // un titlu văzut iese din „Up next”
+  return { vizionat: true, vizionatLa: acum.toISOString(), ...(f.ordine != null && { ordine: null }) };
+}
+
+// ---------- Up next ----------
+
+// Coada: titlurile nevăzute cu poziție (ordine), de la primul la ultimul.
+export function coadaUpNext(lista) {
+  return lista.filter((f) => f.ordine != null && !f.vizionat).sort((a, b) => a.ordine - b.ordine);
+}
+
+// Poziția unui titlu adăugat la sfârșitul cozii
+export function pozitieNoua(lista) {
+  return lista.reduce((max, f) => Math.max(max, f.ordine ?? 0), 0) + 1;
+}
+
+// Mută elementul de pe poziția `de` pe poziția `la` (imutabil); întoarce lista nouă.
+export function muta(lista, de, la) {
+  if (de === la || la < 0 || la >= lista.length) return lista;
+  const noua = [...lista];
+  const [element] = noua.splice(de, 1);
+  noua.splice(la, 0, element);
+  return noua;
+}
+
+// ---------- Recomandări („Because you liked X”) ----------
+
+// Pentru titlurile cele mai bine notate (4-5 stele) din My List: titluri din catalog cu același format
+// și aceeași categorie, care nu sunt deja în listă, cele mai apropiate ca an întâi.
+// Fiecare rând are altă combinație format + categorie, iar un titlu apare o singură dată.
+export function recomandari(lista, catalog, { randuri = 3, pe = 6 } = {}) {
+  const inLista = new Set(idsDinCatalog(lista));
+  const data = (f) => Date.parse(f.vizionatLa ?? "") || 0;
+  const surse = lista
+    .filter((f) => f.vizionat && f.rating >= 4 && f.catalogId != null)
+    .sort((a, b) => b.rating - a.rating || data(b) - data(a));
+  const folosite = new Set();
+  const combinatii = new Set();
+  const rezultat = [];
+  for (const s of surse) {
+    if (rezultat.length >= randuri) break;
+    const sursa = catalog.find((t) => t.id === s.catalogId);
+    const cheie = sursa && `${sursa.format}-${sursa.categorie}`;
+    if (!sursa || combinatii.has(cheie)) continue;
+    const titluri = catalog
+      .filter(
+        (t) =>
+          t.id !== sursa.id &&
+          !inLista.has(t.id) &&
+          !folosite.has(t.id) &&
+          t.format === sursa.format &&
+          t.categorie === sursa.categorie,
+      )
+      .sort((a, b) => Math.abs((a.an ?? 0) - (sursa.an ?? 0)) - Math.abs((b.an ?? 0) - (sursa.an ?? 0)) || a.id - b.id)
+      .slice(0, pe);
+    if (titluri.length === 0) continue;
+    titluri.forEach((t) => folosite.add(t.id));
+    combinatii.add(cheie);
+    rezultat.push({ sursa, titluri });
+  }
+  return rezultat;
 }
 
 // În câte zile și la ce dată se termină `ramase` episoade, la `peZi` pe zi.

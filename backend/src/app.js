@@ -1,11 +1,14 @@
 import express from "express";
 import cors from "cors";
+import compression from "compression";
+import { pool } from "./db.js";
 import { requireAuth } from "./middleware/auth.js";
 import authRouter from "./routes/auth.js";
 import categoriiRouter from "./routes/categorii.js";
 import cautaRouter from "./routes/cauta.js";
 import filmeRouter from "./routes/filme.js";
 import listaRouter from "./routes/lista.js";
+import recenziiRouter from "./routes/recenzii.js";
 
 const app = express();
 
@@ -13,14 +16,24 @@ const app = express();
 // dacă serverul nu spune explicit că le permite
 app.use(cors({ origin: process.env.CORS_ORIGIN || "http://localhost:5173" }));
 
+// Comprimă răspunsurile (catalogul întreg, GET /filme, scade de câteva ori)
+app.use(compression());
+
 // Transformă corpul JSON al cererii în req.body
 app.use(express.json());
 
-app.get("/health", (req, res) => {
-  res.json({ status: "ok" });
+// Folosit de healthcheck-ul din docker-compose.yml: API-ul e gata doar dacă răspunde și baza
+app.get("/health", async (req, res) => {
+  try {
+    await pool.query("SELECT 1");
+    res.json({ status: "ok" });
+  } catch {
+    res.status(503).json({ status: "error", error: "Database unavailable" });
+  }
 });
 
 app.use("/auth", authRouter); // înregistrare, autentificare, utilizatorul curent
+app.use("/filme/:id/recenzii", recenziiRouter); // recenziile unui titlu: citire publică, scriere doar cu token
 app.use("/filme", filmeRouter); // catalogul: citire publică, adăugare doar cu token
 // Tot ce e sub /lista cere un token valid
 app.use("/lista", requireAuth, listaRouter); // My List, CRUD

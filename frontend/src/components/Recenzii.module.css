@@ -1,0 +1,201 @@
+.recenzii {
+    margin-top: 28px;
+    padding-top: 18px;
+    border-top: 1px dashed var(--border);
+}
+
+.head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px 16px;
+    margin-bottom: 14px;
+}
+
+.heading {
+    margin: 0;
+    font-family: var(--serif);
+    font-size: 1.2rem;
+    color: var(--accent-dark);
+}
+
+.heading small {
+    margin-left: 4px;
+    font-family: var(--body);
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--muted);
+}
+
+/* nota comunității, ca o „insignă” aurie */
+.score {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 8px;
+    padding: 6px 14px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--ticket);
+    font-size: 0.8rem;
+    color: var(--muted);
+}
+
+.score b {
+    font-family: var(--serif);
+    font-size: 1.15rem;
+    color: var(--gold);
+}
+
+.stars {
+    color: var(--gold);
+    letter-spacing: 1px;
+    font-size: 0.9rem;
+    white-space: nowrap;
+}
+
+.off { color: var(--border); }
+
+/* formularul pentru recenzia proprie */
+.form {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-bottom: 16px;
+}
+
+.form textarea {
+    width: 100%;
+    min-height: 84px;
+    padding: 10px 12px;
+    border: 1.5px solid var(--border);
+    border-radius: var(--r-sm);
+    background: var(--ticket);
+    color: var(--text);
+    font: inherit;
+    font-size: 0.92rem;
+    resize: vertical;
+    transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
+}
+
+.form textarea:focus {
+    outline: none;
+    border-color: var(--gold);
+    background: var(--card);
+    box-shadow: 0 0 0 3px rgba(216, 168, 88, 0.35);
+}
+
+.form-foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.hint {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 10px;
+    font-size: 0.8rem;
+    color: var(--muted);
+}
+
+.counter { font-variant-numeric: tabular-nums; opacity: 0.8; }
+
+.buttons { display: inline-flex; gap: 8px; }
+
+.login,
+.empty {
+    margin: 0 0 12px;
+    font-size: 0.9rem;
+    color: var(--muted);
+}
+
+.list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.item {
+    display: flex;
+    gap: 12px;
+    padding: 12px 14px;
+    border: 1px solid var(--border);
+    border-radius: var(--r-md);
+    background: var(--ticket);
+}
+
+.mine { border-color: var(--gold); }
+
+.avatar {
+    flex: 0 0 36px;
+    height: 36px;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    background: var(--accent);
+    color: #fff1d6;
+    font-family: var(--serif);
+    font-weight: 700;
+}
+
+.body { min-width: 0; flex: 1; }
+
+.meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 10px;
+    margin: 0 0 4px;
+    font-size: 0.85rem;
+}
+
+.meta b { color: var(--accent-dark); }
+
+.you {
+    padding: 0 8px;
+    border-radius: 999px;
+    background: var(--gold);
+    color: #2b1a13;
+    font-size: 0.66rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.no-rating,
+.date {
+    font-size: 0.78rem;
+    color: var(--muted);
+}
+
+.date { margin-left: auto; }
+
+.text {
+    margin: 0;
+    font-size: 0.93rem;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+}
+
+.tools { display: inline-flex; gap: 12px; margin-top: 6px; }
+
+.link {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--accent);
+    font: inherit;
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.link:hover:not(:disabled) { text-decoration: underline; }
+.danger { color: #b3402f; }

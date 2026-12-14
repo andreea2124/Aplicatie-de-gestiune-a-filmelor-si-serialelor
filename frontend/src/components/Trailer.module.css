@@ -1,0 +1,79 @@
+/* butonul „Watch trailer”, ca pastilele din pagina titlului */
+.play {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    height: 44px;
+    padding: 0 20px 0 8px;
+    border: 2px solid var(--accent-dark);
+    border-radius: 999px;
+    background: var(--accent-dark);
+    color: var(--card);
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+    transition: transform 0.15s, box-shadow 0.2s;
+}
+
+.play:hover { box-shadow: var(--shadow-md); transform: translateY(-1px); }
+.play:active { transform: scale(0.96); }
+
+.icon {
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    padding-left: 2px;
+    border-radius: 50%;
+    background: var(--gold);
+    color: #2b1a13;
+    font-size: 0.8rem;
+}
+
+/* fereastra: video 16:9 pe fundal întunecat, ca într-o sală de cinema */
+.dialog {
+    width: min(960px, calc(100vw - 32px));
+    max-width: none;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    overflow: visible;
+}
+
+.dialog::backdrop {
+    background: rgba(10, 5, 3, 0.86);
+    backdrop-filter: blur(4px);
+}
+
+.frame {
+    position: relative;
+    aspect-ratio: 16 / 9;
+    border-radius: var(--r-md);
+    background: #000;
+    box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(216, 168, 88, 0.35);
+}
+
+.frame iframe {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border: 0;
+    border-radius: var(--r-md);
+}
+
+.close {
+    position: absolute;
+    top: -44px;
+    right: 0;
+    width: 36px;
+    height: 36px;
+    border: 0;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.12);
+    color: #fff;
+    font-size: 1.6rem;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.close:hover { background: rgba(255, 255, 255, 0.25); }

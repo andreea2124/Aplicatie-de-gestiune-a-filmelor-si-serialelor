@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { ETICHETE_TIP } from "../constants.js";
-import { alegeRandom, bandaRuleta, candidatiRecomandare } from "../logica.js";
+import { alegeRandom, bandaRuleta, candidatiRecomandare, coadaUpNext } from "../logica.js";
 import Ruleta from "./Ruleta.jsx";
 import styles from "./RandomPick.module.css";
 
-// Fereastra "Random pick": întâi sursa (catalog sau My List), apoi formatul, apoi categoria,
-// apoi recomandarea.
+// Fereastra "Random pick": întâi sursa (catalog, My List sau Up next), apoi formatul, apoi categoria,
+// apoi recomandarea. Din Up next se alege direct din toată coada, fără format și categorie.
 // idsInLista = id-urile din catalog ale titlurilor deja adăugate (sau în curs de adăugare).
 export default function RandomPick({
   catalog,
@@ -19,7 +19,7 @@ export default function RandomPick({
 }) {
   const dialog = useRef(null);
   const navigate = useNavigate();
-  const [sursa, setSursa] = useState(null); // "catalog" sau "lista"
+  const [sursa, setSursa] = useState(null); // "catalog", "lista" sau "upnext"
   const [format, setFormat] = useState(null);
   const [categorie, setCategorie] = useState(null); // "" = orice categorie
   const [titlu, setTitlu] = useState(null);
@@ -34,6 +34,25 @@ export default function RandomPick({
 
   const candidati = (f, c) => candidatiRecomandare(catalog, lista, f, c, sursa);
   const nevazuteInLista = lista.filter((f) => !f.vizionat).length;
+  const inCoada = coadaUpNext(lista).length;
+
+  // Up next: fără pașii de format și categorie
+  function dinUpNext() {
+    setSursa("upnext");
+    setFormat("");
+    setCategorie("");
+    invarte(candidatiRecomandare(catalog, lista, "", "", "upnext"), null);
+  }
+
+  // înapoi la alegerea sursei (din Up next) sau a categoriei
+  function schimbaSelectia() {
+    if (sursa === "upnext") {
+      setSursa(null);
+      setFormat(null);
+    }
+    setCategorie(null);
+    setTitlu(null);
+  }
 
   // Alege titlul și pregătește banda care se oprește pe el.
   function invarte(lista, exclus) {
@@ -82,6 +101,12 @@ export default function RandomPick({
               My List
               <small>
                 {nevazuteInLista} unwatched {nevazuteInLista === 1 ? "title" : "titles"}
+              </small>
+            </button>
+            <button type="button" className={styles.option} disabled={inCoada === 0} onClick={dinUpNext}>
+              Up next
+              <small>
+                {inCoada} queued {inCoada === 1 ? "title" : "titles"}
               </small>
             </button>
           </div>
@@ -189,10 +214,7 @@ export default function RandomPick({
         <button
           type="button"
           className={styles.linkBtn}
-          onClick={() => {
-            setCategorie(null);
-            setTitlu(null);
-          }}
+          onClick={schimbaSelectia}
         >
           &larr; Change selection
         </button>

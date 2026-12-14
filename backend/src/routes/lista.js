@@ -11,7 +11,7 @@ const router = Router();
 const SELECT_ELEMENT = `
   SELECT l.id, l.titlu, l.vizionat, l.format, l.categorie_id, c.nume AS categorie_nume,
          l.catalogId, l.rating, l.episoade, l.manual, l.notita, l.unde, l.revizionari,
-         l.adaugatLa, l.vizionatLa, l.created_at
+         l.adaugatLa, l.vizionatLa, l.ordine, l.created_at
   FROM lista l
   LEFT JOIN categorii c ON c.id = l.categorie_id
 `;
@@ -19,7 +19,7 @@ const SELECT_ELEMENT = `
 // Rândul din baza de date -> obiectul trimis la frontend.
 // MariaDB întoarce BOOLEAN ca 0 sau 1; câmpurile opționale goale nu se trimit.
 // `categorie` repetă numele categoriei, sub numele folosit și de titlurile din catalog.
-function mapElement({ catalogId, episoade, adaugatLa, ...rand }) {
+function mapElement({ catalogId, episoade, adaugatLa, ordine, ...rand }) {
   const element = {
     ...rand,
     vizionat: Boolean(rand.vizionat),
@@ -29,6 +29,7 @@ function mapElement({ catalogId, episoade, adaugatLa, ...rand }) {
   if (catalogId !== null) element.catalogId = catalogId;
   if (episoade !== null) element.episoade = episoade;
   if (adaugatLa !== null) element.adaugatLa = adaugatLa;
+  if (ordine !== null) element.ordine = ordine;
   return element;
 }
 
@@ -58,6 +59,49 @@ async function loadElement(req, res) {
 
 // GET /lista: nevăzutele întâi, apoi cele mai noi
 router.get("/", async (req, res) => {
+  const [rows] = await pool.query(
+    `${SELECT_ELEMENT} WHERE l.user_id = ? ORDER BY l.vizionat ASC, l.created_at DESC, l.id DESC`,
+    [req.user.id],
+  );
+  res.json(rows.map(mapElement));
+});
+
+// PUT /lista/ordine { ids: [7, 3, 12] } -> noua ordine din „Up next”: elementele primesc pozițiile 1, 2, 3...,
+// iar celelalte ale utilizatorului ies din coadă. Întoarce toată lista, ca la GET /lista.
+const ORDINE_MAX = 500;
+router.put("/ordine", async (req, res) => {
+  const ids = req.body?.ids;
+  if (!Array.isArray(ids) || ids.length > ORDINE_MAX || !ids.every((id) => parseId(id) === id)) {
+    return res.status(400).json({ error: `ids must be a list of at most ${ORDINE_MAX} item ids` });
+  }
+  if (new Set(ids).size !== ids.length) {
+    return res.status(400).json({ error: "ids must not repeat" });
+  }
+  const conn = await pool.getConnection();
+  try {
+    await conn.beginTransaction();
+    // toate id-urile trebuie să fie ale utilizatorului; altfel nu se schimbă nimic
+    if (ids.length) {
+      const [[{ n }]] = await conn.query("SELECT COUNT(*) AS n FROM lista WHERE user_id = ? AND id IN (?)", [
+        req.user.id,
+        ids,
+      ]);
+      if (Number(n) !== ids.length) {
+        await conn.rollback();
+        return res.status(404).json({ error: "Title not found" });
+      }
+    }
+    await conn.query("UPDATE lista SET ordine = NULL WHERE user_id = ? AND ordine IS NOT NULL", [req.user.id]);
+    for (const [i, id] of ids.entries()) {
+      await conn.query("UPDATE lista SET ordine = ? WHERE id = ? AND user_id = ?", [i + 1, id, req.user.id]);
+    }
+    await conn.commit();
+  } catch (err) {
+    await conn.rollback();
+    throw err;
+  } finally {
+    conn.release();
+  }
   const [rows] = await pool.query(
     `${SELECT_ELEMENT} WHERE l.user_id = ? ORDER BY l.vizionat ASC, l.created_at DESC, l.id DESC`,
     [req.user.id],

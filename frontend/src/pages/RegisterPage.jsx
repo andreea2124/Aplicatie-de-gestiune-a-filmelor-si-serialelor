@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
 import { useAuth } from "../auth/AuthContext.jsx";
+import Prezentare from "../components/Prezentare.jsx";
 import { useTitlu } from "../useTitlu.js";
 import styles from "./AuthForm.module.css";
 
@@ -47,39 +48,43 @@ export default function RegisterPage() {
     }
   }
 
+  // pagina de start pentru vizitatori: formularul și, alături, prezentarea aplicației
   return (
-    <section className={`panel ${styles.wrap}`}>
-      <h2>New account</h2>
-      <form className={styles.form} onSubmit={handleSubmit} noValidate>
-        <label>
-          Name
-          <input type="text" value={nume} onChange={(e) => setNume(e.target.value)} autoComplete="name" />
-        </label>
-        <label>
-          Email
-          <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" />
-        </label>
-        <label>
-          Password
-          <input type="password" value={parola} onChange={(e) => setParola(e.target.value)} autoComplete="new-password" />
-        </label>
-        <label>
-          Confirm password
-          <input
-            type="password"
-            value={confirmare}
-            onChange={(e) => setConfirmare(e.target.value)}
-            autoComplete="new-password"
-          />
-        </label>
-        {eroare && <p className="error">{eroare}</p>}
-        <button type="submit" className="btn" disabled={trimite}>
-          {trimite ? "Creating..." : "Create account"}
-        </button>
-      </form>
-      <p className={styles.alt}>
-        Already have an account? <Link to="/login">Log in</Link>
-      </p>
-    </section>
+    <div className={styles.landing}>
+      <section className={`panel ${styles.wrap}`}>
+        <h2>New account</h2>
+        <form className={styles.form} onSubmit={handleSubmit} noValidate>
+          <label>
+            Name
+            <input type="text" value={nume} onChange={(e) => setNume(e.target.value)} autoComplete="name" />
+          </label>
+          <label>
+            Email
+            <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" />
+          </label>
+          <label>
+            Password
+            <input type="password" value={parola} onChange={(e) => setParola(e.target.value)} autoComplete="new-password" />
+          </label>
+          <label>
+            Confirm password
+            <input
+              type="password"
+              value={confirmare}
+              onChange={(e) => setConfirmare(e.target.value)}
+              autoComplete="new-password"
+            />
+          </label>
+          {eroare && <p className="error">{eroare}</p>}
+          <button type="submit" className="btn" disabled={trimite}>
+            {trimite ? "Creating..." : "Create account"}
+          </button>
+        </form>
+        <p className={styles.alt}>
+          Already have an account? <Link to="/login">Log in</Link>
+        </p>
+      </section>
+      <Prezentare />
+    </div>
   );
 }

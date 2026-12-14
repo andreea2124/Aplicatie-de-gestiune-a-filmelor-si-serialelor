@@ -67,6 +67,15 @@ function scurteaza(text, max = 400) {
   return punct > 120 ? taiat.slice(0, punct + 1) : taiat.replace(/\s+\S*$/, "") + "…";
 }
 
+// Cel mai bun video pentru trailer: trailerul oficial, apoi orice trailer, apoi un teaser; doar YouTube.
+// (aceeași regulă ca în scripts/build-trailers.mjs, care a completat catalogul inițial)
+function alegeTrailer(videos = []) {
+  const yt = videos.filter((v) => v.site === "YouTube" && /^[A-Za-z0-9_-]{11}$/.test(v.key ?? ""));
+  const scor = (v) => (v.type === "Trailer" ? 4 : v.type === "Teaser" ? 1 : 0) + (v.official ? 2 : 0);
+  const buni = yt.filter((v) => scor(v) > 0).sort((a, b) => scor(b) - scor(a));
+  return buni[0]?.key ?? null;
+}
+
 // ---------- ce folosește aplicația ----------
 
 // Sugestii pentru un text: filme și seriale (nu și persoane), cele mai relevante 8.
@@ -101,9 +110,9 @@ async function durataMedianaEpisod(id, sezoane = []) {
 }
 
 // Detaliile unui titlu, în câmpurile din catalog: an, durată sau sezoane (episoade pe sezon),
-// durata unui episod, descriere, id IMDb și poster. Câmpurile lipsă nu apar în răspuns.
+// durata unui episod, descriere, id IMDb, poster și trailer (id YouTube). Câmpurile lipsă nu apar în răspuns.
 export async function detaliiTitlu(tip, id) {
-  const d = await tmdb(`/${tip}/${id}`, { append_to_response: "external_ids", language: "en-US" });
+  const d = await tmdb(`/${tip}/${id}`, { append_to_response: "external_ids,videos", language: "en-US" });
   const idGenuri = (d.genres ?? []).map((g) => g.id);
   const rezultat = {
     titlu: d.title ?? d.name,
@@ -131,5 +140,7 @@ export async function detaliiTitlu(tip, id) {
   const imdb = d.external_ids?.imdb_id ?? d.imdb_id;
   if (imdb) rezultat.imdb = imdb;
   if (d.poster_path) rezultat.poster = d.poster_path;
+  const trailer = alegeTrailer(d.videos?.results);
+  if (trailer) rezultat.trailer = trailer;
   return rezultat;
 }

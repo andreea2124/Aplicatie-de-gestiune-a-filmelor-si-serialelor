@@ -4,12 +4,15 @@ import { fetchElement, fetchTitluCatalog, updateFilm } from "../api.js";
 import Afis from "../components/Afis.jsx";
 import FilmForm from "../components/FilmForm.jsx";
 import Progres from "../components/Progres.jsx";
+import Recenzii from "../components/Recenzii.jsx";
 import Stars from "../components/Stars.jsx";
+import Trailer from "../components/Trailer.jsx";
 import { ETICHETE_TIP, FORMATE } from "../constants.js";
 import {
   completeazaDinCatalog,
   formateazaData,
   formateazaDurata,
+  pozitieNoua,
   ratingNou,
   schimbareEpisoade,
   schimbareVizionat,
@@ -26,7 +29,7 @@ import styles from "./FilmDetaliuPage.module.css";
 export default function FilmDetaliuPage() {
   const { id } = useParams(); // text din URL, de exemplu "3"
   const navigate = useNavigate();
-  const { categorii, sincronizeaza, stergeElement } = useLista();
+  const { filme, categorii, sincronizeaza, stergeElement } = useLista();
   const [editare, setEditare] = useState(false);
   const [film, setFilm] = useState(null);
   const [detalii, setDetalii] = useState(null); // datele din catalog, dacă există
@@ -221,6 +224,7 @@ export default function FilmDetaliuPage() {
               )}
 
               <div className={styles.actions}>
+                <Trailer trailer={detalii?.trailer} titlu={complet.titlu} />
                 <label className={styles.toggle}>
                   <input
                     type="checkbox"
@@ -255,7 +259,18 @@ export default function FilmDetaliuPage() {
                     </span>
                   </>
                 ) : (
-                  <span className={styles.actionLabel}>Rate it once you have watched it</span>
+                  <>
+                    <button
+                      type="button"
+                      className={complet.ordine != null ? `btn btn-primary` : "btn"}
+                      disabled={ocupat}
+                      aria-pressed={complet.ordine != null}
+                      onClick={() => modifica({ ordine: complet.ordine != null ? null : pozitieNoua(filme) })}
+                    >
+                      {complet.ordine != null ? "✓ In Up next" : "+ Up next"}
+                    </button>
+                    <span className={styles.actionLabel}>Rate it once you have watched it</span>
+                  </>
                 )}
               </div>
 
@@ -325,6 +340,8 @@ export default function FilmDetaliuPage() {
                   </button>
                 </span>
               </div>
+
+              {film.catalogId != null && <Recenzii catalogId={film.catalogId} ratingulMeu={complet.rating ?? 0} />}
             </>
           )}
         </div>

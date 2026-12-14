@@ -17,3 +17,21 @@
 .alt { margin-top: 16px; font-size: 0.9rem; color: var(--muted); }
 
 .demo { margin-top: 8px; font-size: 0.85rem; color: var(--muted); }
+
+/* pagina de start: prezentarea în stânga, formularul în dreapta; pe ecrane mici formularul e primul */
+.landing {
+    display: grid;
+    grid-template-columns: minmax(0, 1.3fr) minmax(300px, 420px);
+    gap: 26px;
+    align-items: center;
+    max-width: 1080px;
+    margin: 0 auto;
+}
+
+.landing > :first-child { order: 2; }
+.landing .wrap { max-width: none; margin: 0; }
+
+@media (max-width: 860px) {
+    .landing { grid-template-columns: 1fr; }
+    .landing > :first-child { order: 0; }
+}

@@ -1,4 +1,5 @@
 # Pornește tot:  docker compose up --build   -> app: http://localhost:8080, API: http://localhost:3001
+#                (cu -d --wait, comanda se termină abia când toate serviciile sunt gata)
 # Oprește:       docker compose down          (datele rămân în volumul db_data)
 # Resetează:     docker compose down -v       (șterge datele și rulează din nou scripturile din database/)
 services:
@@ -48,6 +49,13 @@ services:
     depends_on:
       db:
         condition: service_healthy
+    # API-ul e gata când /health răspunde (și baza e accesibilă); wget vine cu imaginea alpine
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:3001/health"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 10s
 
   frontend:
     build:
@@ -60,7 +68,8 @@ services:
     ports:
       - "${FRONTEND_PORT:-8080}:80"
     depends_on:
-      - backend
+      backend:
+        condition: service_healthy
 
 volumes:
   db_data:

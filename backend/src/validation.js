@@ -41,6 +41,8 @@ const CAMPURI_LISTA = {
   notita: { valid: (v) => typeof v === "string" && v.length <= NOTITA_MAX, mesaj: `notita must be text of at most ${NOTITA_MAX} characters` },
   unde: { valid: (v) => typeof v === "string" && v.length <= UNDE_MAX, mesaj: `unde must be text of at most ${UNDE_MAX} characters` },
   revizionari: { valid: (v) => esteIntreg(v, 0, NUMAR_MAX), mesaj: "revizionari must be a whole number, 0 or more" },
+  // poziția în „Up next”; null = titlul nu e în coadă
+  ordine: { valid: (v) => v === null || esteIntreg(v, 1, ID_MAX), mesaj: "ordine must be a positive integer or null" },
 };
 
 // Lista albă a unui titlu din catalog (resursa /filme): titlul, formatul, categoria și detaliile
@@ -60,6 +62,10 @@ const CAMPURI_CATALOG = {
   poster: {
     valid: (v) => typeof v === "string" && /^\/[A-Za-z0-9_-]{5,60}\.(jpg|jpeg|png|webp)$/.test(v),
     mesaj: "poster must be an image path, like /abc123.jpg",
+  },
+  trailer: {
+    valid: (v) => typeof v === "string" && /^[A-Za-z0-9_-]{11}$/.test(v),
+    mesaj: "trailer must be a YouTube video id",
   },
 };
 

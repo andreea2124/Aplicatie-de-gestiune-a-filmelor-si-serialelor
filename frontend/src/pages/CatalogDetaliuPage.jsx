@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { fetchTitluCatalog } from "../api.js";
 import Afis from "../components/Afis.jsx";
+import Recenzii from "../components/Recenzii.jsx";
+import Trailer from "../components/Trailer.jsx";
 import { ETICHETE_TIP, FORMATE } from "../constants.js";
 import { formateazaDurata, totalEpisoade } from "../logica.js";
 import { useLista } from "../useLista.js";
@@ -135,6 +137,7 @@ export default function CatalogDetaliuPage() {
           {descriere && <p className={detaliu.desc}>{descriere}</p>}
 
           <div className={detaliu.actions}>
+            <Trailer trailer={titlu.trailer} titlu={titlu.titlu} />
             {inLista ? (
               <>
                 <span className={styles.inList}>✓ In My List</span>
@@ -184,6 +187,8 @@ export default function CatalogDetaliuPage() {
               </ul>
             </>
           )}
+
+          <Recenzii catalogId={titlu.id} ratingulMeu={dinLista?.rating ?? 0} />
         </div>
       </div>
     </section>

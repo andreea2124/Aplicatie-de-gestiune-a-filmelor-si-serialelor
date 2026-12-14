@@ -8,7 +8,7 @@ const router = Router();
 // Catalogul (tabela `catalog`), cu numele categoriei adus prin JOIN
 const SELECT_TITLU = `
   SELECT t.id, t.titlu, t.format, t.categorie_id, c.nume AS categorie,
-         t.an, t.durata, t.durataEp, t.sezoane, t.descriere, t.imdb, t.poster
+         t.an, t.durata, t.durataEp, t.sezoane, t.descriere, t.imdb, t.poster, t.trailer
   FROM catalog t
   LEFT JOIN categorii c ON c.id = t.categorie_id
 `;
@@ -59,8 +59,8 @@ router.post("/", requireAuth, async (req, res) => {
   if (existente.length) return res.json(mapTitlu(existente[0]));
 
   const [result] = await pool.query(
-    `INSERT INTO catalog (categorie_id, titlu, format, an, durata, durataEp, sezoane, descriere, imdb, poster)
-     VALUES ((SELECT id FROM categorii WHERE nume = ?), ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    `INSERT INTO catalog (categorie_id, titlu, format, an, durata, durataEp, sezoane, descriere, imdb, poster, trailer)
+     VALUES ((SELECT id FROM categorii WHERE nume = ?), ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     [
       date.categorie,
       date.titlu,
@@ -72,6 +72,7 @@ router.post("/", requireAuth, async (req, res) => {
       date.descriere ?? null,
       date.imdb ?? null,
       date.poster ?? null,
+      date.trailer ?? null,
     ],
   );
   res.status(201).json(await getTitlu(result.insertId));

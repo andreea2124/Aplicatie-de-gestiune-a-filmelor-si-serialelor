@@ -29,10 +29,8 @@ router.post("/register", async (req, res) => {
   const email = String(req.body?.email ?? "").trim().toLowerCase();
   const parola = String(req.body?.parola ?? "");
 
-  if (!nume) return res.status(400).json({ error: "Name is required" });
-  if (nume.length > NUME_MAX) {
-    return res.status(400).json({ error: `Name must have at most ${NUME_MAX} characters` });
-  }
+  const eroareNume = valideazaNume(nume);
+  if (eroareNume) return res.status(400).json({ error: eroareNume });
   if (email.length > EMAIL_MAX || !EMAIL_RE.test(email)) {
     return res.status(400).json({ error: "Invalid email" });
   }
@@ -76,11 +74,71 @@ router.post("/login", async (req, res) => {
 
 // GET /auth/me (verifică token-ul și întoarce utilizatorul curent)
 router.get("/me", requireAuth, async (req, res) => {
-  const [rows] = await pool.query("SELECT id, nume, email FROM users WHERE id = ?", [req.user.id]);
+  const [rows] = await pool.query("SELECT id, nume, email, created_at FROM users WHERE id = ?", [req.user.id]);
   if (rows.length === 0) {
     return res.status(401).json({ error: "User no longer exists" });
   }
   res.json(rows[0]);
+});
+
+// ---------- pagina de profil ----------
+
+function valideazaNume(nume) {
+  if (!nume) return "Name is required";
+  if (nume.length > NUME_MAX) return `Name must have at most ${NUME_MAX} characters`;
+  return null;
+}
+
+// Verifică parola curentă a utilizatorului (pentru schimbarea parolei și ștergerea contului)
+async function parolaCorecta(userId, parola) {
+  const [rows] = await pool.query("SELECT parola_hash FROM users WHERE id = ?", [userId]);
+  return rows.length > 0 && (await bcrypt.compare(String(parola ?? ""), rows[0].parola_hash));
+}
+
+// PATCH /auth/me { nume } -> schimbă numele afișat
+router.patch("/me", requireAuth, async (req, res) => {
+  const nume = String(req.body?.nume ?? "").trim();
+  const eroare = valideazaNume(nume);
+  if (eroare) return res.status(400).json({ error: eroare });
+  await pool.query("UPDATE users SET nume = ? WHERE id = ?", [nume, req.user.id]);
+  const [rows] = await pool.query("SELECT id, nume, email, created_at FROM users WHERE id = ?", [req.user.id]);
+  if (rows.length === 0) return res.status(401).json({ error: "User no longer exists" });
+  res.json(rows[0]);
+});
+
+// PUT /auth/me/parola { parola, parolaNoua } -> schimbă parola, după ce o verifică pe cea veche
+router.put("/me/parola", requireAuth, async (req, res) => {
+  const parolaNoua = String(req.body?.parolaNoua ?? "");
+  if (parolaNoua.length < PAROLA_MIN) {
+    return res.status(400).json({ error: `Password must have at least ${PAROLA_MIN} characters` });
+  }
+  if (!(await parolaCorecta(req.user.id, req.body?.parola))) {
+    return res.status(403).json({ error: "The current password is wrong" });
+  }
+  const hash = await bcrypt.hash(parolaNoua, BCRYPT_COST);
+  await pool.query("UPDATE users SET parola_hash = ? WHERE id = ?", [hash, req.user.id]);
+  res.status(204).end();
+});
+
+// DELETE /auth/me { parola } -> șterge contul; My List și recenziile se șterg odată cu el (ON DELETE CASCADE).
+// Titlurile adăugate de utilizator în catalog rămân: catalogul e comun.
+router.delete("/me", requireAuth, async (req, res) => {
+  if (!(await parolaCorecta(req.user.id, req.body?.parola))) {
+    return res.status(403).json({ error: "The password is wrong" });
+  }
+  await pool.query("DELETE FROM users WHERE id = ?", [req.user.id]);
+  res.status(204).end();
+});
+
+// GET /auth/me/recenzii -> recenziile utilizatorului, cu titlul și afișul din catalog
+router.get("/me/recenzii", requireAuth, async (req, res) => {
+  const [rows] = await pool.query(
+    `SELECT r.id, r.catalog_id AS catalogId, t.titlu, t.format, t.poster, r.text, r.created_at, r.updated_at
+     FROM recenzii r JOIN catalog t ON t.id = r.catalog_id
+     WHERE r.user_id = ? ORDER BY r.updated_at DESC, r.id DESC`,
+    [req.user.id],
+  );
+  res.json(rows);
 });
 
 export default router;

@@ -108,7 +108,9 @@ export default function Layout() {
           <span className={styles.account}>
             {user ? (
               <>
-                <span className={styles.user}>{user.nume}</span>
+                <NavLink to="/profil" className={({ isActive }) => `${styles.user} ${isActive ? styles.userActive : ""}`} title="Your profile">
+                  {user.nume}
+                </NavLink>
                 <button type="button" className={styles.logout} onClick={handleLogout} data-testid="logout">
                   Log out
                 </button>

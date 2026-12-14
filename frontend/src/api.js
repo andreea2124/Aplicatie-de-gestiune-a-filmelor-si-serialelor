@@ -1,5 +1,6 @@
 // Toate cererile HTTP stau aici; componentele nu apelează fetch direct.
-// Backend propriu (Express, folderul backend/). Resurse: /filme = catalogul, /categorii, /lista = My List (citire, adăugare, modificare, ștergere).
+// Backend propriu (Express, folderul backend/). Resurse: /filme = catalogul (cu /filme/:id/recenzii), /categorii,
+// /lista = My List (citire, adăugare, modificare, ștergere, ordinea din Up next), /auth = contul.
 export const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:3001";
 
 const TOKEN_KEY = "plot_token";
@@ -64,6 +65,23 @@ export function fetchMe() {
   return request("/auth/me");
 }
 
+// Pagina de profil
+export function actualizeazaProfil(nume) {
+  return request("/auth/me", { method: "PATCH", body: JSON.stringify({ nume }) });
+}
+
+export function schimbaParola(parola, parolaNoua) {
+  return request("/auth/me/parola", { method: "PUT", body: JSON.stringify({ parola, parolaNoua }) });
+}
+
+export function stergeCont(parola) {
+  return request("/auth/me", { method: "DELETE", body: JSON.stringify({ parola }) });
+}
+
+export function fetchRecenziileMele() {
+  return request("/auth/me/recenzii");
+}
+
 export function fetchFilme() {
   return request("/filme");
 }
@@ -91,6 +109,11 @@ export function deleteFilm(id) {
   return request(`/lista/${id}`, { method: "DELETE" });
 }
 
+// Noua ordine din „Up next” (id-uri din My List); serverul întoarce toată lista
+export function salveazaOrdine(ids) {
+  return request("/lista/ordine", { method: "PUT", body: JSON.stringify({ ids }) });
+}
+
 // Un singur element din My List (pagina de detaliu): GET /lista/:id
 export function fetchElement(id) {
   return request(`/lista/${id}`);
@@ -109,6 +132,20 @@ export function cautaTitluri(text) {
 // Detaliile titlului ales (an, durată sau sezoane, descriere, poster...): GET /cauta/:tip/:id
 export function detaliiTitlu(tip, id) {
   return request(`/cauta/${tip}/${id}`);
+}
+
+// Recenziile unui titlu și nota comunității: GET /filme/:id/recenzii -> { medie, numarNote, recenzii }
+export function fetchRecenzii(catalogId) {
+  return request(`/filme/${catalogId}/recenzii`);
+}
+
+// Scrie sau înlocuiește recenzia proprie
+export function salveazaRecenzie(catalogId, text) {
+  return request(`/filme/${catalogId}/recenzii`, { method: "PUT", body: JSON.stringify({ text }) });
+}
+
+export function stergeRecenzie(catalogId) {
+  return request(`/filme/${catalogId}/recenzii`, { method: "DELETE" });
 }
 
 // Un singur titlu din catalog: GET /filme/:id

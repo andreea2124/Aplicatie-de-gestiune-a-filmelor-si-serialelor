@@ -4,6 +4,7 @@ import styles from "./FilmList.module.css";
 // idsOcupate = id-urile elementelor pentru care o cerere e în curs
 // intro = rulează intrarea animată (cardurile au întârzieri pe poziție)
 // listaGoala = lista nu are niciun element (altfel, filtrele nu găsesc nimic)
+// pozitiiUpNext = Map id element -> locul în „Up next”, calculat din toată lista (nu doar din cea filtrată)
 export default function FilmList({
   filme,
   listaGoala = false,
@@ -13,6 +14,8 @@ export default function FilmList({
   onSterge,
   onRating,
   onEpisoade,
+  onUpNext,
+  pozitiiUpNext,
   onCatalog,
 }) {
   if (filme.length === 0) {
@@ -52,6 +55,8 @@ export default function FilmList({
           onSterge={onSterge}
           onRating={onRating}
           onEpisoade={onEpisoade}
+          onUpNext={onUpNext}
+          pozitieUpNext={pozitiiUpNext?.get(film.id) ?? null}
         />
       ))}
     </ul>

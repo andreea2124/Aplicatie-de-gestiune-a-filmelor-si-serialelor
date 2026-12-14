@@ -1,0 +1,124 @@
+/* prezentarea are mereu fundalul de catifea al antetului, în ambele teme (ca Your stats) */
+.prezentare {
+    position: relative;
+    overflow: hidden;
+    padding: 34px 34px 28px;
+    border: 2px solid var(--gold);
+    border-radius: var(--r-lg);
+    background:
+        radial-gradient(ellipse at 20% 0%, rgba(216, 168, 88, 0.32), transparent 60%),
+        linear-gradient(180deg, var(--velvet-dark), var(--velvet));
+    color: #f6ead8;
+    box-shadow: var(--shadow-lg);
+}
+
+.kicker {
+    margin: 0;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: var(--gold);
+}
+
+.title {
+    margin: 8px 0 10px;
+    font-family: var(--serif);
+    font-size: clamp(1.9rem, 3.6vw, 2.7rem);
+    line-height: 1.08;
+    color: #fff1d6;
+}
+
+.title em {
+    display: block;
+    font-style: italic;
+    color: var(--gold);
+}
+
+.lead {
+    max-width: 52ch;
+    margin: 0;
+    color: rgba(246, 234, 216, 0.82);
+}
+
+/* evantai de afișe, ca un pachet de bilete ținut în mână */
+.fan {
+    --pas: 66px; /* distanța dintre afișe */
+    position: relative;
+    height: 200px;
+    margin: 24px 0 14px;
+}
+
+.card {
+    position: absolute;
+    left: 50%;
+    bottom: 48px; /* loc pentru afișele de la margini, care coboară (translateY) */
+    width: 96px;
+    border-radius: 8px;
+    overflow: hidden;
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(216, 168, 88, 0.35);
+    transform-origin: 50% 100%;
+    transform: translateX(calc(-50% + var(--i) * var(--pas))) translateY(calc(var(--i) * var(--i) * 5px)) rotate(calc(var(--i) * 5deg));
+    transition: transform 0.35s cubic-bezier(.2, .8, .2, 1);
+    animation: fan-in 0.8s cubic-bezier(.2, .8, .2, 1) both;
+}
+
+.fan:hover .card {
+    transform: translateX(calc(-50% + var(--i) * var(--pas) * 1.12)) translateY(calc(var(--i) * var(--i) * 5px - 6px)) rotate(calc(var(--i) * 7deg));
+}
+
+@keyframes fan-in {
+    from { opacity: 0; transform: translateX(-50%) rotate(0deg) translateY(30px); }
+}
+
+@media (max-width: 520px) {
+    .prezentare { padding: 26px 20px 22px; }
+    .fan { --pas: 40px; height: 170px; }
+    .card { width: 78px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .card { animation: none; transition: none; }
+}
+
+.functii {
+    list-style: none;
+    margin: 18px 0 0;
+    padding: 0;
+    display: grid;
+    gap: 12px;
+}
+
+.functii li {
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+    font-size: 0.9rem;
+    color: rgba(246, 234, 216, 0.82);
+}
+
+.functii b {
+    display: block;
+    color: #fff1d6;
+}
+
+.icon {
+    flex: 0 0 34px;
+    height: 34px;
+    display: grid;
+    place-items: center;
+    border: 1px solid rgba(216, 168, 88, 0.45);
+    border-radius: 10px;
+    background: rgba(216, 168, 88, 0.12);
+    font-size: 1rem;
+}
+
+.browse {
+    display: inline-block;
+    margin-top: 20px;
+    color: var(--gold);
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.browse:hover { text-decoration: underline; }

@@ -36,7 +36,8 @@
     "vizionat": false,
     "rating": 0,
     "id": 4,
-    "vizionatLa": null
+    "vizionatLa": null,
+    "ordine": 1
   },
   {
     "catalogId": 54,
@@ -82,7 +83,7 @@
     "format": "series",
     "categorie": "Drama",
     "vizionat": true,
-    "rating": 0,
+    "rating": 5,
     "id": 9
   },
   {

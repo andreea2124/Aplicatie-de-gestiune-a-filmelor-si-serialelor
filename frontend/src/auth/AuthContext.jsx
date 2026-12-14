@@ -36,8 +36,13 @@ export function AuthProvider({ children }) {
     setUser(user);
   }
 
+  // Pagina de profil: utilizatorul întors de server după schimbarea numelui
+  const actualizeazaUser = useCallback((date) => setUser((u) => (u ? { ...u, ...date } : u)), []);
+
   return (
-    <AuthContext.Provider value={{ user, verificare, login, register, logout }}>{children}</AuthContext.Provider>
+    <AuthContext.Provider value={{ user, verificare, login, register, logout, actualizeazaUser }}>
+      {children}
+    </AuthContext.Provider>
   );
 }
 

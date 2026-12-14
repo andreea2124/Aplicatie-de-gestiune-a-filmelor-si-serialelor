@@ -19,11 +19,18 @@ Sample data used across all stages:
 3. Spirited Away, unwatched, animation
 
 ## How to run
-cp .env.example .env                          # database passwords for Docker
-cp backend/.env.example backend/.env          # the same values, read by the server; set your own JWT_SECRET
-docker compose up -d                          # MariaDB (Docker Desktop must be running)
-cd backend && npm install && npm run dev      # terminal 1, API on http://localhost:3001
-cd frontend && npm install && npm run dev     # terminal 2, http://localhost:5173
+With Docker only (no Node needed), see stage 12:
+
+    cp .env.example .env                      # then change the passwords and JWT_SECRET
+    docker compose up --build                 # app: http://localhost:8080 · API: http://localhost:3001
+
+For development, with instant reload:
+
+    cp .env.example .env                          # database passwords for Docker
+    cp backend/.env.example backend/.env          # the same values, read by the server; set your own JWT_SECRET
+    docker compose up -d db                       # only MariaDB (Docker Desktop must be running)
+    cd backend && npm install && npm run dev      # terminal 1, API on http://localhost:3001
+    cd frontend && npm install && npm run dev     # terminal 2, http://localhost:5173
 
 Then open the address printed in the terminal (http://localhost:5173). Requires Docker Desktop and Node `^20.19` or `>=22.12` (Vite 8). The API address is read from `VITE_API_URL` (default `http://localhost:3001`); `frontend/.env.example` documents it. The backend reads `PORT`, `CORS_ORIGIN`, the database settings (`DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME`), `JWT_SECRET` (at least 32 characters, required), `JWT_EXPIRES_IN` and, optionally, `TMDB_API_KEY` from `backend/.env` (see `backend/.env.example`). With a free TMDB key, the "Custom title" form suggests titles while you type and, for the one you pick, adds it to the catalog with its poster, runtime or seasons and description; without the key the form works as before, only without suggestions. The data is stored in MariaDB (see stage 10) and survives restarts.
 
@@ -96,7 +103,7 @@ The data logic (`stergeFilm`, `inlocuieste`, `dinCatalog`, `dinFormular`, `ratin
 | Tool | Used for |
 | ---- | -------- |
 | ChatGPT / Gemini | Structuring the README file and adapting the data model for movies and series. |
-| Claude Code | Reviewing the project against each stage guide, fixing the React app to match the mockup, and building the catalog, My List, title details, the mock API (stage 6), the form with server saving (stage 7), routing (stage 8), the Express backend (stage 9), the MariaDB database with editing (stage 10) and authentication with JWT (stage 11). |
+| Claude Code | Reviewing the project against each stage guide, fixing the React app to match the mockup, and building the catalog, My List, title details, the mock API (stage 6), the form with server saving (stage 7), routing (stage 8), the Express backend (stage 9), the MariaDB database with editing (stage 10) and authentication with JWT (stage 11) and Docker Compose (stage 12). |
 
 Details per stage: see the `ai-log/` folder.
 
@@ -112,7 +119,8 @@ Details per stage: see the `ai-log/` folder.
 - [x] Stage 9: own backend with Express
 - [x] Stage 10: MariaDB and full CRUD
 - [x] Stage 11: authentication with JWT
-- [ ] Stage 12: Docker Compose
+- [x] Stage 12: Docker Compose
+- [ ] Stage 13: final presentation
 
 ## Stage 1: checklist
 - [x] **S1-R1** The theme is approved, and the README has the description, the fields, the sample data and how to run.
@@ -279,3 +287,26 @@ Testing with curl (Git Bash):
 - [x] **S11-R7** A refresh keeps the session, and "Log out" closes it (`frontend/src/auth/AuthContext.jsx`).
 - [x] **S11-R8** The README has the stage section, and `ai-log/etapa-11.md` is filled in.
 - [x] **S11-R9** The commit `Stage 11: ...` is published on GitHub.
+
+## Stage 12: Docker Compose
+The whole app runs with one command: nginx serves the built frontend, Node runs the API, MariaDB keeps the data.
+
+    cp .env.example .env
+    docker compose up --build
+
+App: http://localhost:8080 · API: http://localhost:3001 · demo accounts `ana@plot.local` / `bogdan@plot.local`, password `parola123`.
+
+- **Three services** in `docker-compose.yml`: `db` (MariaDB 11.4; `database/schema.sql` and `seed.sql` run on the first start, the data stays in the `db_data` volume), `backend` (built from `backend/Dockerfile`) and `frontend` (built from `frontend/Dockerfile`). The backend starts only after the database reports healthy, and `server.js` still retries the connection 10 times, 3 seconds apart.
+- **Addresses:** inside the compose network the backend reaches the database as `db` (`DB_HOST: db`). The React code runs in the browser, so `VITE_API_URL` is `http://localhost:3001`, given as a build argument because Vite writes it into the files at build time. `CORS_ORIGIN` is the frontend's address in Docker, `http://localhost:8080`.
+- **Images:** the backend runs `npm ci --omit=dev` and runs as the `node` user, not root. The frontend is built in two steps: Node builds `dist`, then only the files are copied into an nginx image (about 75 MB, no Node inside).
+- **nginx** (`frontend/nginx.conf`): `try_files` sends `index.html` for every unknown address, so a refresh on `/lista/1` or `/catalog/5` opens the page instead of a 404; the files in `/assets/` have a hash in their name and are cached for a year.
+- **Settings:** everything comes from `.env` (not on Git; `.env.example` is). `DB_ROOT_PASSWORD`, `DB_PASSWORD` and `JWT_SECRET` are required: without them compose refuses to start and says which one is missing. The `JWT_SECRET` in `.env.example` is public, for testing only; put a generated one in `.env`. `TMDB_API_KEY` is optional. If port 8080 or 3001 is taken, change `FRONTEND_PORT` or `BACKEND_PORT` in `.env`.
+- **Unlike the guide,** the database keeps port 3306 published (`DB_PORT`), so the backend can still run with `npm run dev` during development (`docker compose up -d db`).
+
+| Command | What it does |
+| --- | --- |
+| `docker compose up --build` | builds the images and starts everything |
+| `docker compose ps` | shows the state of the three services |
+| `docker compose logs -f backend` | follows the backend log |
+| `docker compose down` | stops everything, keeps the data |
+| `docker compose down -v` | stops and deletes the database, so the SQL scripts run again |

@@ -1,7 +1,6 @@
-# Baza de date pentru dezvoltare.
-# Pornire:  docker compose up -d
-# Oprire:   docker compose down
-# Resetare: docker compose down -v   (șterge datele și rulează din nou scripturile din database/)
+# Pornește tot:  docker compose up --build   -> app: http://localhost:8080, API: http://localhost:3001
+# Oprește:       docker compose down          (datele rămân în volumul db_data)
+# Resetează:     docker compose down -v       (șterge datele și rulează din nou scripturile din database/)
 services:
   db:
     image: mariadb:11.4
@@ -12,6 +11,7 @@ services:
       MARIADB_DATABASE: ${DB_NAME:-plot}
       MARIADB_USER: ${DB_USER:-plot}
       MARIADB_PASSWORD: ${DB_PASSWORD:?seteaza DB_PASSWORD in .env}
+    # portul rămâne publicat pentru dezvoltarea cu npm run dev (backend pornit pe calculator)
     ports:
       - "${DB_PORT:-3306}:3306"
     volumes:
@@ -26,6 +26,41 @@ services:
       timeout: 5s
       retries: 20
       start_period: 20s
+
+  backend:
+    build: ./backend
+    container_name: plot-backend
+    restart: unless-stopped
+    environment:
+      PORT: 3001
+      CORS_ORIGIN: http://localhost:${FRONTEND_PORT:-8080}
+      DB_HOST: db # numele serviciului ține loc de adresă în rețeaua compose
+      DB_PORT: 3306
+      DB_USER: ${DB_USER:-plot}
+      DB_PASSWORD: ${DB_PASSWORD}
+      DB_NAME: ${DB_NAME:-plot}
+      JWT_SECRET: ${JWT_SECRET:?seteaza JWT_SECRET in .env}
+      JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-2h}
+      # opțională: fără ea, formularul "Custom title" merge fără sugestii
+      TMDB_API_KEY: ${TMDB_API_KEY:-}
+    ports:
+      - "${BACKEND_PORT:-3001}:3001"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        # browserul face cererile, deci e adresa văzută de pe calculator
+        VITE_API_URL: http://localhost:${BACKEND_PORT:-3001}
+    container_name: plot-frontend
+    restart: unless-stopped
+    ports:
+      - "${FRONTEND_PORT:-8080}:80"
+    depends_on:
+      - backend
 
 volumes:
   db_data:

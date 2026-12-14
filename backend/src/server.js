@@ -1,4 +1,4 @@
-import "dotenv/config"; // încarcă .env în process.env; trebuie să fie primul import
+import "dotenv/config"; // încarcă .env când există (dezvoltare locală); în Docker valorile vin din compose
 import app from "./app.js";
 import { pool } from "./db.js";
 
@@ -10,15 +10,24 @@ if (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 32) {
   process.exit(1);
 }
 
-// Verifică legătura cu baza de date înainte de a primi cereri
-try {
-  await pool.query("SELECT 1");
-  console.log("Connected to MariaDB");
-} catch (err) {
-  console.error("Cannot connect to the database:", err.message || err.code);
+// În Docker, baza poate avea nevoie de câteva secunde în plus: se reîncearcă
+async function asteaptaDb(incercari = 10, pauzaMs = 3000) {
+  for (let i = 1; i <= incercari; i++) {
+    try {
+      await pool.query("SELECT 1");
+      console.log("Connected to MariaDB");
+      return;
+    } catch (err) {
+      console.log(`Database unavailable (${i}/${incercari}): ${err.message || err.code}`);
+      await new Promise((r) => setTimeout(r, pauzaMs));
+    }
+  }
+  console.error("Cannot connect to the database.");
   process.exit(1);
 }
 
+await asteaptaDb();
+
 app.listen(PORT, () => {
-  console.log(`API running on http://localhost:${PORT}`);
+  console.log(`API running on port ${PORT}`);
 });
